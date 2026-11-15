@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button, Callout, Screen, Text, TextField } from '@/components/ui';
 import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
-import { spacing } from '@/theme';
+import { supabase } from '@/lib/supabase';
+import { colors, spacing } from '@/theme';
 
 const MIN_PASSWORD = 8;
 
@@ -36,6 +37,20 @@ function readLinkProblem(): LinkProblem | null {
 }
 
 /**
+ * El enlace con `token_hash` (F5.6): la plantilla del email de recuperación
+ * lleva `/restablecer?token_hash=…&type=recovery` y la pantalla lo canjea con
+ * `verifyOtp`. A diferencia del `?code=` de PKCE, **vale en cualquier navegador
+ * o dispositivo** —pedirlo en el ordenador y abrirlo desde la app de Gmail del
+ * móvil— y los escáneres de enlaces del correo no lo gastan, porque no
+ * ejecutan JavaScript. El `?code=` sigue funcionando para enlaces antiguos.
+ */
+function readTokenHash(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('type') === 'recovery' ? params.get('token_hash') : null;
+}
+
+/**
  * Elegir una contraseña nueva: adonde lleva el enlace del email de
  * recuperación (F4.3).
  *
@@ -51,7 +66,26 @@ export default function ResetPasswordScreen() {
   const router = useRouter();
   const { session, passwordRecovery, updatePassword } = useAuth();
 
-  const [problem] = useState(readLinkProblem);
+  const [problem, setProblem] = useState(readLinkProblem);
+  const [tokenHash] = useState(readTokenHash);
+  const [verifying, setVerifying] = useState(tokenHash !== null);
+  const [verified, setVerified] = useState(false);
+
+  useEffect(() => {
+    if (!tokenHash) return;
+    let active = true;
+    void supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' }).then(({ error: otpError }) => {
+      if (!active) return;
+      // El token vale una vez: fuera de la URL, para que recargar no lo reintente.
+      window.history.replaceState(null, '', window.location.pathname);
+      if (otpError) setProblem({ kind: 'expired', detail: otpError.message });
+      else setVerified(true);
+      setVerifying(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tokenHash]);
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -79,7 +113,7 @@ export default function ResetPasswordScreen() {
     router.replace('/');
   }
 
-  const canChange = passwordRecovery || session !== null;
+  const canChange = !verifying && (passwordRecovery || verified || session !== null);
 
   return (
     <Screen background="surface" avoidKeyboard>
@@ -91,7 +125,14 @@ export default function ResetPasswordScreen() {
           </Text>
         </View>
 
-        {canChange ? (
+        {verifying ? (
+          <View style={styles.verifying} accessibilityLiveRegion="polite">
+            <ActivityIndicator color={colors.icon} />
+            <Text variant="body" color="textSecondary">
+              Comprobando el enlace…
+            </Text>
+          </View>
+        ) : canChange ? (
           <>
             <View style={styles.form}>
               <TextField
@@ -171,5 +212,10 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.lg,
+  },
+  verifying: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xl,
   },
 });

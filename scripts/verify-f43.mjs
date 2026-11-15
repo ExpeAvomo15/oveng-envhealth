@@ -434,12 +434,15 @@ try {
       ['', 'Falta el enlace'],
       ['?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired', 'El enlace ha caducado o ya se usó'],
       ['?code=00000000-0000-0000-0000-000000000000', 'se abrió en un navegador distinto'],
+      // F5.6: enlace con token_hash (cualquier navegador). Uno falso lo rechaza Supabase de verdad.
+      ['?token_hash=pkce_0000000000000000000000000000000000000000000000000000&type=recovery', 'El enlace ha caducado o ya se usó'],
     ];
     for (const [query, text] of cases) {
       await page.goto(`${origin}/restablecer${query}`, { waitUntil: 'networkidle' });
       try {
         await page.getByText(text, { exact: false }).first().waitFor({ timeout: 8000 });
         await page.getByRole('button', { name: 'Pedir un enlace nuevo' }).waitFor({ timeout: 3000 });
+        if (query.includes('token_hash') && new URL(page.url()).search) bad('el token_hash sigue en la URL tras canjearlo');
         ok(`${query ? query.split('&')[0] : 'sin parámetros'} → «${text}» y «Pedir un enlace nuevo»`);
       } catch {
         bad(`${query || 'sin parámetros'} no enseña «${text}»`);
@@ -501,6 +504,30 @@ try {
     else bad(`errores de página: ${errors.join(' | ')}`);
   }
   await reset.context.close();
+
+  // El enlace con token_hash válido, abierto en un navegador sin nada (otro
+  // dispositivo). Generarlo sin enviar correo pide la clave de servicio.
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: 'recovery', email: account.email });
+    const tokenHash = link?.properties?.hashed_token;
+    if (linkError || !tokenHash) bad(`no se pudo generar el enlace: ${linkError?.message ?? 'sin token'}`);
+    else {
+      const other = await newVisitor();
+      await other.page.goto(`${origin}/restablecer?token_hash=${tokenHash}&type=recovery`, { waitUntil: 'networkidle' });
+      try {
+        await other.page.getByLabel('Contraseña nueva', { exact: true }).waitFor({ timeout: 10000 });
+        if (new URL(other.page.url()).search) bad('el token_hash sigue en la URL');
+        else ok('token_hash válido en otro navegador: pide la contraseña nueva y limpia la URL');
+        await shot(other.page, '16-enlace-token-hash');
+      } catch {
+        bad('el token_hash válido no lleva al formulario');
+      }
+      await other.context.close();
+    }
+  } else {
+    info('sin clave de servicio: el token_hash válido no se prueba (el falso, sí)');
+  }
 
   {
     const fresh = createClient(url, anonKey, { auth: { persistSession: false } });

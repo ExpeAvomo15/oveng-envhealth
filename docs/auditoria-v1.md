@@ -1,4 +1,8 @@
-# Auditoría senior pre-v1 (F5.0)
+# Auditoría senior pre-v1 (F5.0) y repaso final (F5.6)
+
+> **Lo vigente está al final:** [Repaso final (F5.6)](#repaso-final-f56) y
+> [Veredicto de v1](#veredicto-de-v1-f56). Lo de en medio es la auditoría de
+> F5.0 tal como se hizo, con su tabla de estado de entonces.
 
 **Fecha:** 2026-11-08 · **Objeto:** la demo publicada en
 https://expeavomo15.github.io/oveng-envhealth/ (bundle `entry-6596c05e…`,
@@ -405,7 +409,7 @@ Contra el build local con todos los cambios (`dist/`, servido como Pages):
   **pendiente** de T-4 y de un HTML inicial con la marca.
 
 
-## Veredicto
+## Veredicto de F5.0
 
 **No: todavía no es v1, y no se debe enseñar a desconocidos como "el Instagram
 del medioambiente".** No por cómo funciona —el ciclo social pasa entero, sin un
@@ -425,3 +429,79 @@ pulido arregla:
 Con la comunidad *beachhead* —gente que se conoce y a la que el autor
 conoce— **sí se puede enseñar ya**, que es exactamente lo que F3 necesita. El
 tag `v1.0` espera a esos cuatro puntos.
+
+---
+
+## Repaso final (F5.6)
+
+**Fecha:** 2026-11-15, tras F4.1–F4.7 y F5.0–F5.5. Cada hallazgo de F5.0 que
+seguía abierto, más lo nuevo. Lo que F5.0 dejó **arreglado** sigue arreglado:
+lo vigilan las 23 verificaciones de `verify:all`.
+
+**Estado de la base hoy:** 3 perfiles (dos parecen del autor, uno de
+prueba), **una** publicación y ninguna iniciativa de la comunidad. La red
+sigue vacía.
+
+### Lo que se resolvió por el camino
+
+| Id | Qué era | Cómo se resolvió |
+| -- | ------- | ---------------- |
+| S-4 | `verified` autoasignable (BLOQUEANTE) | `010` aplicada el 2026-11-15: solo `service_role` la cambia. |
+| S-5 | Longitudes de `profiles` sin tope en la base | La misma `010`. |
+| I-10 | Recuperar contraseña no llegaba (IMPORTANTE) | **F5.6:** SMTP propio con Resend y dominio verificado; plantilla en español con `token_hash`, que vale en cualquier navegador o dispositivo. Envío aceptado por Resend desde Supabase; prueba en bandeja real, del autor (ver plan). |
+| I-3 | El perfil no enseñaba sus publicaciones | Lista en F5.0, **rejilla de tres columnas** en F5.3 y pestaña **Iniciativas** («Organiza»/«Participa») en F5.4. |
+| T-4 | Cuatro Inter en TTF en la primera carga (MENOR) | **A medias:** F5.3 pasó a la fuente del sistema y quitó Inter (~1,4 MB). Ionicons sigue en TTF (390 KB). |
+| — | Iniciativas huérfanas que parecían curadas | `016`: la iniciativa cae con su organizadora y su anuncio con ella. |
+| — | Compartir sin marca | F5.5: tarjetas OVENG (historia y cuadrada) y OG con el lockup. |
+
+### Lo que sigue abierto de F5.0
+
+| Id | Qué es | Gravedad | Estado |
+| -- | ------ | -------- | ------ |
+| P-1 | Red vacía | **BLOQUEANTE** | Igual: es F3 (conversaciones y sembrado), no código. |
+| P-2 | Denunciar y moderar | **BLOQUEANTE** | **Ni una línea**, y el problema creció: desde F5.0 cualquiera crea iniciativas (F5.1) y comenta (F4.7), además del chat entre desconocidos. |
+| I-7 | Arranque en red lenta | IMPORTANTE | Mejor sobre el papel (sin Inter, MapLibre aparte) pero **sin volver a medir**; el bundle principal ha crecido de 1,95 a 2,03 MB con F5.1–F5.5. No bloquea. |
+| I-6 | Doble toque para «me gusta» | MENOR | Pendiente: decisión de gesto, no de pulido. |
+| A-4 | Pista de que los chips de Buscar se deslizan | MENOR | Pendiente. |
+| T-3 | 404 de entrada en Pages | MENOR | POST-F3: se va con el dominio propio y hosting fuera de Pages. |
+| — | El perfil propio pide el perfil tres veces | MENOR | Sin volver a medir. |
+
+### Nuevo en este repaso
+
+**N-1 · Privacidad y condiciones · BLOQUEANTE (para desconocidos).** No hay
+política de privacidad ni condiciones de uso en ninguna pantalla, y la app
+guarda correo, **zona de cada persona** (F5.2), mensajes privados y fotos. Con
+gente en Málaga, es un servicio en la UE sujeto al RGPD: hay que decir qué se
+guarda, para qué, dónde (Supabase, Resend en Irlanda, Open-Meteo y GBIF con la
+coordenada redondeada) y cómo se borra. Entre conocidos que lo han oído del
+autor da igual; a un desconocido se le debe por escrito antes de registrarse.
+
+**N-2 · Borrar la cuenta desde la app · BLOQUEANTE (con N-1).** No existe. La
+base ya lo resuelve en cascada (y desde la `016`, también sus iniciativas),
+pero solo se puede con `service_role`. El derecho de supresión pide un camino
+que no dependa de escribir al autor.
+
+**N-3 · Compartir en un móvil de verdad · MENOR.** Las tarjetas de F5.5 se
+comprobaron con la Web Share API simulada; falta ver que WhatsApp recibe la
+imagen y el enlace.
+
+## Veredicto de v1 (F5.6)
+
+**No. OVENG todavía no es v1, y no se debe enseñar a desconocidos como «el
+Instagram del medioambiente».** El producto funciona —23 verificaciones contra
+la base real, el ciclo social entero, el mapa, el dato vivo, las iniciativas y
+compartir con marca— y el correo ya sale bien. Faltan tres cosas, y solo dos
+son código:
+
+1. **Gente dentro** (P-1). F3.1 y el sembrado de F3.2: 50–100 personas de una
+   comunidad que se conoce. Un Instagram sin nadie no es un Instagram.
+2. **Denunciar y moderar** (P-2): denunciar un mensaje, una publicación, un
+   comentario, un perfil y una iniciativa, con lo denunciado guardado tal
+   cual; una cola donde alguien las revise; suspender una cuenta y retirar
+   contenido; límite de solicitudes de chat por día.
+3. **Privacidad** (N-1, N-2): política de privacidad y condiciones enlazadas
+   en el registro, y «Eliminar mi cuenta» en Editar perfil.
+
+**Con la comunidad *beachhead* sí se puede enseñar ya**, que es lo que F3.1
+necesita: gente que conoce al autor, a la que se le explica de palabra lo que
+el producto aún no dice por escrito. El tag `v1.0` espera a esos tres puntos.

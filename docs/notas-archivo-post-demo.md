@@ -6,6 +6,77 @@ conservan íntegras y no se editan. Se enlaza, **nunca se importa con `@`**.
 
 ---
 
+## 2026-11-15 — F5.4: iniciativas con «Unirme», anuncio en el feed y perfil
+
+Encargo del autor, con sus decisiones de producto ya tomadas: con una
+iniciativa la relación es una (Unirme), crearla la publica, el perfil enseña
+las que organiza y en las que participa, y son autocontenidas. Antes, el **día
+de migraciones**: el autor aplicó 010–015.
+
+### Día de migraciones (antes de empezar)
+
+- **La primera batería con la base completa dio 15 de 21, sin ningún fallo de
+  la app**: pruebas que suponían la base sin migraciones (`f52`), que tras
+  registrarse se llegaba al feed (ahora pregunta «¿Dónde estás?»: `ui`, `mvp`,
+  `demo`) y que toda entidad es curada y tiene coordenadas (`f21`, `f23`,
+  `demo`). Actualizadas en `0e51b62`.
+- **Un fallo real de la limpieza de pruebas:** al borrar una cuenta de prueba,
+  sus iniciativas se quedaban **sin dueña** (`created_by` en `set null`) y
+  pasaban por contenido curado. La limpieza las borra antes; `f21` señala
+  cualquier huérfana; las cuatro que había las borró el autor a mano. Lo mismo
+  le pasaría a una persona real: lo cierra la `016`.
+
+### Decisiones
+
+- **El anuncio reutiliza `posts.entity_id`** (la etiqueta de lugar de F4.4),
+  sin columna nueva: lo que lo distingue es el tipo de la entidad. Lo crea la
+  app justo después de la iniciativa —dos escrituras—; si la segunda falla, la
+  iniciativa se queda y se dice, porque perderla por no poder anunciarla sería
+  peor. Un trigger lo haría atómico, pero exigiría migración para algo que la
+  app resuelve.
+- **«Unirme» en el post**, como el «me gusta»: optimista, guardado con la
+  iniciativa a la que pertenece (FlatList recicla), sin salir del feed; un
+  doble toque no hace dos escrituras y la clave primaria tampoco lo permitiría.
+  El estado sale de la base en la misma consulta del feed (`my_join`, filtrado
+  por el lector como `my_like`).
+- **Quien organiza no se une a la suya**: en su post pone «Organizas» y en la
+  ficha «La organizas tú». Ya está; su perfil la enseña bajo «Organiza».
+- **Sin foto, un módulo plano** (gris, glifo, título, cuándo y dónde) ocupa el
+  sitio de la foto: la regla 1 de F5.3, no un degradado de marca.
+- **Seguir iniciativas: se retira de la interfaz, no de la base.** Las filas de
+  `entity_follows` que hubiera se conservan sin efecto —nadie las lee para
+  iniciativas— en vez de borrar algo que alguien hizo. Valorar sigue.
+- **Participar es público**, como pedía el encargo. No veo razón de privacidad
+  nueva: la ficha ya enseñaba quién se ha unido desde F5.2. La que sí hay —que
+  unirse dice dónde estará alguien un día concreto— ya existía allí.
+- **«Guardados» solo en el perfil propio**: en uno ajeno era una pestaña que
+  solo decía que es privado.
+- **Enlaces: el aviso es más ancho que la base.** La `012` rechaza `http` y
+  `www.`; la app avisa también de un dominio suelto (`wa.me/…`, `bit.ly/…`)
+  al pegarlo, al crear y al editar. Pulsar Crear con un enlace no repite el
+  aviso abajo: se quedaba aunque se quitara el enlace (lo cazó `verify:f54`).
+- **`016`, escrita y sin aplicar**: iniciativa en cascada con su organizadora,
+  retirar su anuncio al borrarla («Iniciativa ya no disponible» habría dejado
+  posts anunciando nada, y sin migración no se distingue un anuncio de una
+  publicación normal una vez perdido el enlace) y lugar obligatorio en la base.
+  Probada 001→016 en PGlite, instalado solo en el scratchpad.
+- **El plan de F0–F2 pasa a su archivo** (`docs/plan-archivo-f0-f2.md`,
+  íntegro y enlazado): con F5.4 lo que arranca cada sesión pasaba de 150k
+  caracteres (156k); queda en 140k.
+- **La web oficial de una entidad no se enseña**: el campo existe, pero el seed
+  solo tiene direcciones `*.example`. Backlog.
+
+### Comprobado
+
+- **Paso 1, en la demo publicada** y con la base completa: el «+» ofrece
+  Publicación e Iniciativa y crear funciona de punta a punta
+  (`docs/verificacion/f54/00-*`).
+- `verify:f54` contra la base real. `verify:all` (ya con 22): veinte a la
+  primera; `f22` seguía la primera entidad del chip Iniciativas (ahora sigue
+  EcoGuinea) y la simulación de `f52` no devolvía el id al crear ni tenía otra
+  organizadora. Puestas al día y en verde por separado. Sin la clave de
+  servicio en el shell, las cuentas de prueba de esta sesión siguen en Auth.
+
 ## 2026-10-17 — F4.6b: pasada visual "Instagram en verde"
 
 Solo presentación: ni lógica, ni rutas, ni RLS. De Instagram se toman

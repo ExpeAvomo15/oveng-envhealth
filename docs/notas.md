@@ -95,7 +95,8 @@ El porqué de cada una, enlazado.
 - La leyenda del mapa **elige una capa** y la tarjeta enseña su dato; energía y residuos solo cuentan entidades.
 - **Lenguaje para 12 años** (AGENTS.md): palabra primero, cifra después, ⓘ al lado y nunca dentro de otro pulsable.
 - **Criterio de fuentes**: en vivo solo lo mundial, público y sin clave; lo demás, curado y etiquetado, o nada.
-- Contraseña: enlace PKCE a `/restablecer`, válido solo en el navegador que lo pidió; el correo integrado de Supabase solo llega al equipo.
+- Contraseña: `/restablecer` acepta `token_hash` (cualquier navegador, plantilla en español) y `?code=` (PKCE, solo el mismo navegador). Correo de Auth por **Resend** con dominio propio; «Confirm email» OFF. [F5.6]
+- **Veredicto de v1 (F5.6): todavía no.** Faltan gente (F3), denunciar y moderar, y privacidad. Con la *beachhead*, sí. `docs/auditoria-v1.md`. [F5.6]
 
 - **Personas y páginas:** solo hay cuentas de personas; las entidades son páginas que administran (claim al instante por ahora).
 - En la interfaz, `lugar` se llama **Turismo Verde**; el chip de Buscar es **Empleo**, no Empresas.
@@ -113,12 +114,48 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 
 - Consola: React #418 (hidratación, esperado por el guard) y un 404 de recurso sin identificar. [F1.2b]
 - Las capturas de pantalla completa pesan ~275 KB cada una en el historial. [F2.4]
-- Contraseña entre dispositivos: plantilla de email con `token_hash` + `verifyOtp`. Y el SMTP propio pide un dominio.
 - El clima (temperatura, lluvia) está a una llamada de Open-Meteo, sin clave, y no se enseña en ningún sitio.
 - Marca: falta el **SVG vectorial** (hoy son PNG), los PNG no van cuantizados y
   el icono y el splash nativos siguen siendo los de Expo.
 
 ---
+
+## 2026-11-15 — F5.6: correo con Resend y veredicto de v1
+
+Encargo del autor: SMTP fiable para Auth, repaso de la auditoría de F5.0 y
+veredicto honesto. El autor configuró Resend y Supabase siguiendo la guía; la
+API key no pasó por el chat.
+
+### Decisiones
+
+- **Dominio propio, no `onboarding@resend.dev`**: el remitente de pruebas de
+  Resend solo entrega al dueño de la cuenta. Es la misma pieza que pedirán el
+  hosting fuera de Pages y las OG por iniciativa.
+- **Enlace de recuperación con `token_hash`** y `verifyOtp` en `/restablecer`,
+  además del `?code=` de PKCE: el de PKCE solo vale en el navegador que lo
+  pidió, y lo normal es pedirlo en un sitio y abrir el correo en otro (Gmail en
+  el móvil abre su propio navegador). La plantilla se cambia **después** de
+  desplegar: antes, la demo publicada no sabría leer el enlace.
+- **«Confirm email» sigue OFF.** Con SMTP propio ya se podría activar, pero
+  añade un paso al registro y la regla es participar sin fricción. Se revisa
+  si aparecen cuentas basura.
+- **Comprobar el SMTP sin bandeja:** recuperar contraseña para una cuenta con
+  la dirección de prueba de Resend (`delivered+…@resend.dev`), que simula la
+  entrega sin tocar la reputación del dominio. Supabase lo aceptó en 0,6 s.
+  Esa cuenta **no** es `@ovengtest.dev`: la limpieza no la borra.
+- **Veredicto: no es v1.** Faltan gente (F3), denunciar y moderar, y
+  privacidad (política y borrar la cuenta), que este repaso añadió al backlog
+  obligatorio. Con la comunidad *beachhead*, sí. Sin tag.
+
+### Comprobado
+
+- `verify:f43` con los casos nuevos: un `token_hash` falso lo rechaza
+  Supabase de verdad y la pantalla dice «El enlace ha caducado o ya se usó»;
+  el válido, abierto en un navegador limpio, lleva al formulario y limpia la
+  URL (solo con la clave de servicio, que genera el enlace sin enviar correo).
+- `verify:all` con 23: **22 a la primera**. `f14` esperaba 6 s fijos tras
+  publicar con imagen y leyó la base antes de que la subida acabara; ahora
+  espera a que la publicación exista (hasta 30 s) y pasa.
 
 ## 2026-11-15 — F5.5: compartir con marca, tarjetas OVENG
 
@@ -171,74 +208,3 @@ que borra la próxima limpieza con la clave).
   entrando con sus cuentas, y `f55`, `f15` y `mvp` pasan seguidas.
 - **Lección**: una verificación que publica tiene que borrar sus publicaciones
   ella misma, sin esperar a la clave de servicio, como hacen `f15` y `mvp`.
-
-## 2026-11-15 — F5.4: iniciativas con «Unirme», anuncio en el feed y perfil
-
-Encargo del autor, con sus decisiones de producto ya tomadas: con una
-iniciativa la relación es una (Unirme), crearla la publica, el perfil enseña
-las que organiza y en las que participa, y son autocontenidas. Antes, el **día
-de migraciones**: el autor aplicó 010–015.
-
-### Día de migraciones (antes de empezar)
-
-- **La primera batería con la base completa dio 15 de 21, sin ningún fallo de
-  la app**: pruebas que suponían la base sin migraciones (`f52`), que tras
-  registrarse se llegaba al feed (ahora pregunta «¿Dónde estás?»: `ui`, `mvp`,
-  `demo`) y que toda entidad es curada y tiene coordenadas (`f21`, `f23`,
-  `demo`). Actualizadas en `0e51b62`.
-- **Un fallo real de la limpieza de pruebas:** al borrar una cuenta de prueba,
-  sus iniciativas se quedaban **sin dueña** (`created_by` en `set null`) y
-  pasaban por contenido curado. La limpieza las borra antes; `f21` señala
-  cualquier huérfana; las cuatro que había las borró el autor a mano. Lo mismo
-  le pasaría a una persona real: lo cierra la `016`.
-
-### Decisiones
-
-- **El anuncio reutiliza `posts.entity_id`** (la etiqueta de lugar de F4.4),
-  sin columna nueva: lo que lo distingue es el tipo de la entidad. Lo crea la
-  app justo después de la iniciativa —dos escrituras—; si la segunda falla, la
-  iniciativa se queda y se dice, porque perderla por no poder anunciarla sería
-  peor. Un trigger lo haría atómico, pero exigiría migración para algo que la
-  app resuelve.
-- **«Unirme» en el post**, como el «me gusta»: optimista, guardado con la
-  iniciativa a la que pertenece (FlatList recicla), sin salir del feed; un
-  doble toque no hace dos escrituras y la clave primaria tampoco lo permitiría.
-  El estado sale de la base en la misma consulta del feed (`my_join`, filtrado
-  por el lector como `my_like`).
-- **Quien organiza no se une a la suya**: en su post pone «Organizas» y en la
-  ficha «La organizas tú». Ya está; su perfil la enseña bajo «Organiza».
-- **Sin foto, un módulo plano** (gris, glifo, título, cuándo y dónde) ocupa el
-  sitio de la foto: la regla 1 de F5.3, no un degradado de marca.
-- **Seguir iniciativas: se retira de la interfaz, no de la base.** Las filas de
-  `entity_follows` que hubiera se conservan sin efecto —nadie las lee para
-  iniciativas— en vez de borrar algo que alguien hizo. Valorar sigue.
-- **Participar es público**, como pedía el encargo. No veo razón de privacidad
-  nueva: la ficha ya enseñaba quién se ha unido desde F5.2. La que sí hay —que
-  unirse dice dónde estará alguien un día concreto— ya existía allí.
-- **«Guardados» solo en el perfil propio**: en uno ajeno era una pestaña que
-  solo decía que es privado.
-- **Enlaces: el aviso es más ancho que la base.** La `012` rechaza `http` y
-  `www.`; la app avisa también de un dominio suelto (`wa.me/…`, `bit.ly/…`)
-  al pegarlo, al crear y al editar. Pulsar Crear con un enlace no repite el
-  aviso abajo: se quedaba aunque se quitara el enlace (lo cazó `verify:f54`).
-- **`016`, escrita y sin aplicar**: iniciativa en cascada con su organizadora,
-  retirar su anuncio al borrarla («Iniciativa ya no disponible» habría dejado
-  posts anunciando nada, y sin migración no se distingue un anuncio de una
-  publicación normal una vez perdido el enlace) y lugar obligatorio en la base.
-  Probada 001→016 en PGlite, instalado solo en el scratchpad.
-- **El plan de F0–F2 pasa a su archivo** (`docs/plan-archivo-f0-f2.md`,
-  íntegro y enlazado): con F5.4 lo que arranca cada sesión pasaba de 150k
-  caracteres (156k); queda en 140k.
-- **La web oficial de una entidad no se enseña**: el campo existe, pero el seed
-  solo tiene direcciones `*.example`. Backlog.
-
-### Comprobado
-
-- **Paso 1, en la demo publicada** y con la base completa: el «+» ofrece
-  Publicación e Iniciativa y crear funciona de punta a punta
-  (`docs/verificacion/f54/00-*`).
-- `verify:f54` contra la base real. `verify:all` (ya con 22): veinte a la
-  primera; `f22` seguía la primera entidad del chip Iniciativas (ahora sigue
-  EcoGuinea) y la simulación de `f52` no devolvía el id al crear ni tenía otra
-  organizadora. Puestas al día y en verde por separado. Sin la clave de
-  servicio en el shell, las cuentas de prueba de esta sesión siguen en Auth.

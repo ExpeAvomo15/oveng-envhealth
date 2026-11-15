@@ -295,7 +295,18 @@ try {
   await shot('18-compositor-imagen');
 
   await page.getByText('Publicar', { exact: true }).first().click();
-  await page.waitForTimeout(6000);
+  // Subir la imagen a Storage tarda lo que tarde la red: se espera a que la
+  // publicación exista (hasta 30 s), no un tiempo fijo.
+  for (let waited = 0; waited < 30000; waited += 1000) {
+    await page.waitForTimeout(1000);
+    const { data: latest } = await a.client
+      .from('posts')
+      .select('image_url')
+      .eq('author_id', a.id)
+      .not('image_url', 'is', null)
+      .limit(1);
+    if (latest?.length) break;
+  }
 
   {
     const { data: post } = await a.client

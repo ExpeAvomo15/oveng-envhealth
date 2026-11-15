@@ -334,10 +334,43 @@ funcionalidad nueva.
       Tarjetas y capturas en
       `docs/verificacion/f55/`.
 
+- [x] **F5.6 cierre de v1: correo fiable y veredicto** — **SMTP propio con
+      Resend** (dominio verificado, remitente `no-reply@` y nombre OVENG,
+      30 correos por hora en Supabase): el correo integrado solo entregaba al
+      equipo, dos por hora. La API key fue de Resend al dashboard sin pasar
+      por el repositorio ni el chat. **Recuperar contraseña entre
+      dispositivos:** `/restablecer` canjea también `?token_hash=` con
+      `verifyOtp`, así que pedirlo en el ordenador y abrirlo en el móvil
+      funciona, y los escáneres de correo no gastan el enlace; plantilla en
+      español en la checklist de Auth de @docs/01_ARQUITECTURA.md, que se
+      cambia **después** de desplegar. Registro sin cambios («Confirm email»
+      sigue OFF). **Repaso de la auditoría** en `docs/auditoria-v1.md`:
+      resueltos `verified`, topes de perfil, el correo y el perfil con sus
+      publicaciones; abiertos la red vacía, denunciar y moderar, red lenta sin
+      medir y tres menores; **nuevo:** sin política de privacidad ni forma de
+      borrar la cuenta. **Veredicto: todavía no es v1** —gente dentro
+      (F3), denunciar y moderar, y privacidad—; sin tag. Verificado: el envío
+      por Resend aceptado desde Supabase (dirección de prueba de Resend),
+      `verify:f43` con el `token_hash` falso rechazado de verdad (el válido se
+      prueba si la clave de servicio está en el shell) y `verify:all` con 23:
+      veintidós a la primera; `f14` leyó la publicación con imagen antes de
+      que acabara de subirse (esperaba 6 s fijos) y ahora espera a que exista.
+      **Queda del autor:** la plantilla tras el despliegue y la prueba en una
+      bandeja real, pedido en un dispositivo y abierto en otro.
+
 ## Backlog post-demo
 
 Todo lo que se dejó fuera **a propósito**, agrupado y sin repetir. Nada de esto
 es un olvido: cada línea dice por qué está aquí y no en el producto.
+
+### Privacidad: OBLIGATORIO antes de abrir a desconocidos (F5.6)
+
+- **Política de privacidad y condiciones**, enlazadas en el registro: qué se
+  guarda (correo, zona, mensajes, fotos), dónde (Supabase, Resend, Open-Meteo y
+  GBIF con la coordenada redondeada) y cómo se borra. RGPD: hay gente en la UE.
+- **«Eliminar mi cuenta»** en Editar perfil. La base ya borra en cascada; falta
+  el camino sin `service_role` (una función `security definer` que borre a
+  quien llama, o una Edge Function).
 
 ### Mensajes: OBLIGATORIO antes de abrir al público general (post-F3)
 

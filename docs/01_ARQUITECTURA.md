@@ -122,20 +122,24 @@ ejecutar el seed o la limpieza de cuentas de prueba.
 
 ### Correo de autenticación: recuperar contraseña
 
-El flujo de la app (F4.3) es PKCE: `resetPasswordForEmail` manda un enlace que
-vuelve a **`/restablecer`** —con el subpath de Pages—, el cliente canjea el
-`code` al arrancar y emite `PASSWORD_RECOVERY`, y la pantalla pide la
-contraseña nueva. Dos condiciones fuera del código:
+`resetPasswordForEmail` manda un enlace que vuelve a **`/restablecer`** —con
+el subpath de Pages— y la pantalla pide la contraseña nueva. Dos formas de
+enlace, las dos aceptadas:
 
-- **El enlace se abre en el mismo navegador donde se pidió.** El verificador de
-  PKCE vive ahí; en otro navegador o dispositivo el canje falla y la pantalla lo
-  dice. Para que funcione entre dispositivos habría que cambiar la plantilla del
-  email a `token_hash` y canjear con `verifyOtp` (anotado, no hecho).
-- **El servidor de correo integrado de Supabase solo entrega a direcciones del
-  equipo del proyecto, y dos correos por hora para todo el proyecto.** Es lo que
-  hacía que el email "no llegara" a nadie más. Hace falta SMTP propio, y los
-  proveedores (Resend, Brevo, SES…) piden **un dominio verificado** para
-  enviar a cualquiera: con la demo en `github.io` no lo hay.
+- **`?token_hash=…&type=recovery`** (F5.6, la de la plantilla en español):
+  la pantalla lo canjea con `verifyOtp`. Vale **en cualquier navegador o
+  dispositivo** —pedirlo en el ordenador y abrirlo desde Gmail en el móvil— y
+  los escáneres de enlaces del correo no lo gastan, porque no ejecutan
+  JavaScript.
+- **`?code=…`** (PKCE, F4.3, la plantilla por defecto de Supabase): el
+  cliente lo canjea al arrancar y emite `PASSWORD_RECOVERY`. Solo vale en el
+  navegador donde se pidió, porque el verificador vive ahí; en otro, la
+  pantalla lo dice.
+
+**El correo sale por Resend** (SMTP propio desde F5.6). El integrado de
+Supabase solo entrega al equipo del proyecto, dos correos por hora para todos,
+y Resend solo entrega a cualquiera desde **un dominio propio verificado**.
+Configuración en la checklist de abajo.
 
 ### Checklist de Auth al crear o reconstruir el proyecto de Supabase
 
@@ -167,27 +171,51 @@ En *Authentication*, y **antes** de dar el proyecto por bueno:
       comprueba el `redirect_to` de recuperar contraseña.
 
 - [ ] **SMTP propio: Resend** (*Authentication → Emails → SMTP Settings*).
-      **Obligatorio para v1** desde F5.0: sin él, recuperar contraseña solo
-      llega al equipo del proyecto y con dos correos por hora para todos.
-      - *Enable custom SMTP*: activado.
-      - *Sender email*: `no-reply@<dominio verificado en Resend>` (con el
-        dominio de pruebas `onboarding@resend.dev` Resend **solo entrega al
-        correo del dueño de la cuenta**: sirve para probar, no para v1).
-      - *Sender name*: `OVENG`.
-      - *Host* `smtp.resend.com` · *Port* `465` · *Username* `resend` ·
-        *Password*: la API key de Resend (*API Keys → Create*, permiso
-        *Sending access*). La clave vive **solo** en el dashboard de Supabase:
-        ni `.env`, ni el repositorio, ni Variables.
-      - *Minimum interval*: 60 s (el de Supabase por defecto).
-      - Después, en *Authentication → Rate Limits*, el envío de correos sube de
-        2 a 30 por hora; ajustarlo si hace falta.
-      - En Resend, el dominio (*Domains → Add Domain*) pide registros DNS (SPF
-        y DKIM, y MX de rebotes en el subdominio de envío) y queda *Verified*
-        cuando se propagan. Un proyecto nuevo de Supabase **no hereda** el
-        SMTP: hay que volver a rellenarlo.
+      **Configurado el 2026-11-15 (F5.6).** Sin él, recuperar contraseña solo
+      llega al equipo del proyecto, dos correos por hora para todos y a menudo
+      a spam. **Un proyecto nuevo de Supabase no lo hereda**: se rellena otra
+      vez con una API key nueva.
+      - **En Resend, primero el dominio** (*Domains → Add Domain*, región
+        Ireland `eu-west-1`): sin dominio propio verificado, el remitente de
+        pruebas `onboarding@resend.dev` **solo entrega al correo del dueño de
+        la cuenta**. Registros DNS: DKIM (TXT en `resend._domainkey`), MX y
+        SPF (TXT) en `send`, y por nuestra cuenta DMARC (TXT en `_dmarc`,
+        `v=DMARC1; p=none;`). Esperar a *Verified*.
+      - **API key** (*API Keys → Create*): `supabase-smtp`, permiso *Sending
+        access*, limitada al dominio. Se enseña una vez y va **directa** al
+        dashboard de Supabase: ni `.env`, ni el repositorio, ni Variables, ni
+        un chat.
+      - *Enable custom SMTP*: activado · *Sender email*
+        `no-reply@<dominio>` · *Sender name* `OVENG` · *Host*
+        `smtp.resend.com` · *Port* `465` · *Username* `resend` · *Password*:
+        la API key · *Minimum interval*: 60 s.
+      - *Authentication → Rate Limits*: correos por hora **30** (con el SMTP
+        integrado no se puede tocar). El plan gratuito de Resend tiene además
+        su propio tope diario.
+- [ ] **Plantilla «Reset Password»** (*Authentication → Emails →
+      Templates*), en español y con **`token_hash`** (F5.6), para que el
+      enlace valga en cualquier navegador o dispositivo y los escáneres de
+      correo no lo gasten. **Solo con la app ya desplegada** que lo entiende
+      (`/restablecer` desde F5.6). Asunto: `Cambia tu contraseña de OVENG`.
+      Cuerpo:
+
+      ```html
+      <h2>Cambia tu contraseña de OVENG</h2>
+      <p>Has pedido cambiar la contraseña de tu cuenta de OVENG.</p>
+      <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Elegir una contraseña nueva</a></p>
+      <p>El enlace vale una hora y una sola vez. Si no lo has pedido tú, ignora este correo: tu contraseña no cambia.</p>
+      ```
+
+      `{{ .RedirectTo }}` es el `redirectTo` que manda la app
+      (`…/oveng-envhealth/restablecer`, o el de localhost en desarrollo), y
+      tiene que estar en *Redirect URLs*.
 - [ ] **Comprobarlo de verdad:** pedir "¿Olvidaste tu contraseña?" para una
-      cuenta real **que no sea del equipo**, recibir el correo (mirar spam),
-      abrir el enlace en el mismo navegador y entrar con la nueva.
+      cuenta real **que no sea del equipo**, recibir el correo (mirar spam y
+      que el remitente sea OVENG), abrirlo **en otro dispositivo** y entrar
+      con la nueva. Comprobación sin bandeja: `resetPasswordForEmail` a una
+      cuenta con la dirección de prueba de Resend
+      (`delivered+…@resend.dev`) se **acepta**; con el SMTP integrado, que
+      solo entrega al equipo, no. Sale en *Logs* de Resend.
 
 ### Trunk-based en `main`
 
