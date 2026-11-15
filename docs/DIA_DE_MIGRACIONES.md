@@ -59,9 +59,9 @@ npm run verify:f52
 npm run verify:all
 ```
 
-## Siguiente: la `016` (F5.4)
+## La `016` (F5.4): aplicada el 2026-11-15
 
-Una sola, en *SQL Editor → New query*, pegando
+La aplicó el autor tras F5.4 (encargo de F5.5). Una sola, en *SQL Editor → New query*, pegando
 `supabase/migrations/016_initiative_lifecycle.sql` entero. Hasta aplicarla la
 app funciona igual: solo cambia qué pasa al **borrar**.
 
@@ -83,14 +83,15 @@ un **lugar** se queda sin etiqueta, borrar la cuenta borra sus iniciativas y
 sus participantes, lo curado no se toca, y sin lugar no entra.
 
 **Después, contra la base real:**
-- [ ] `npm run verify:f51` y `npm run verify:f54` en verde (sus iniciativas por
-      API ya llevan lugar).
+- [x] `npm run verify:f51` y `npm run verify:f54` en verde (sus iniciativas por
+      API ya llevan lugar): en la batería de F5.5, con la `016` aplicada.
 - [ ] Borrar una cuenta de prueba que organiza una iniciativa con
       participantes: la iniciativa, su anuncio y sus participantes desaparecen
       (lo hace la limpieza de las verificaciones con la clave de servicio;
       `verify:f21` cazaría una huérfana).
-- [ ] Insertar por API una iniciativa sin lugar falla con
-      `entities_community_place`.
+- [x] Insertar por API una iniciativa sin lugar falla con
+      `entities_community_place` (sonda del 2026-11-15, antes de F5.5:
+      `23514 … violates check constraint "entities_community_place"`).
 
 ## Hecho el 2026-11-15
 

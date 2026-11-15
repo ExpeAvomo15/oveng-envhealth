@@ -11,6 +11,8 @@
  *   tamaño al que se pintan, que es lo que pide una pantalla de alta densidad).
  * - `assets/images/favicon-oveng.png`: entrada de `web.favicon` en app.json;
  *   el export de Expo lo convierte en `favicon.ico`.
+ * - Tarjetas para compartir (F5.5): la tortuga-O blanca.
+ * - `public/og-oveng.png`: la vista previa de los enlaces.
  * - `public/`: icono táctil de iOS y los del manifest de la webapp. Llevan
  *   fondo blanco y margen: iOS rellena de negro lo transparente, y un icono de
  *   pantalla de inicio pegado al borde se ve recortado.
@@ -31,6 +33,7 @@ const brand = (name) => join(root, 'docs/design/brand', name);
 
 const LOCKUP_GREEN = brand('logo-oveng-hq-verde.png');
 const TURTLE_GREEN = brand('logo-oveng-tortuga-hq-verde.png');
+const TURTLE_WHITE = brand('logo-oveng-tortuga-hq-blanco.png');
 
 /** Escala al alto pedido, conservando la proporción. */
 async function byHeight(source, height, out) {
@@ -70,6 +73,20 @@ await byHeight(LOCKUP_GREEN, 96, 'src/assets/brand/lockup-verde.png');
 await byHeight(LOCKUP_GREEN, 192, 'src/assets/brand/lockup-verde-lg.png');
 // Pantalla de carga: la tortuga-O sola, a 88 px.
 await square(TURTLE_GREEN, 264, 'src/assets/brand/tortuga-verde.png');
+
+// Tarjetas para compartir (F5.5): el lockup reutiliza `lockup-verde-lg`; la
+// tortuga-O blanca es el fondo de marca de una iniciativa sin foto.
+await square(TURTLE_WHITE, 560, 'src/assets/brand/tortuga-blanca-card.png');
+
+// Vista previa de enlaces (og:image, F5.5): 1200×630, la proporción que piden
+// WhatsApp, X y Facebook, con el lockup centrado sobre blanco.
+{
+  const logo = await Jimp.read(LOCKUP_GREEN);
+  logo.scaleToFit(840, 400, Jimp.RESIZE_BICUBIC);
+  const canvas = new Jimp(1200, 630, WHITE);
+  canvas.composite(logo, Math.round((1200 - logo.bitmap.width) / 2), Math.round((630 - logo.bitmap.height) / 2));
+  await write(canvas, 'public/og-oveng.png');
+}
 
 // Favicon: Expo lo reduce y lo convierte a .ico en el export.
 await square(TURTLE_GREEN, 196, 'assets/images/favicon-oveng.png');

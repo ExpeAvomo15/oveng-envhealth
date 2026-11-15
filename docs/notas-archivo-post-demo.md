@@ -755,3 +755,60 @@ migraciones** (AGENTS.md).
 - **Verificar sin base, simulando**: `verify:f52` intercepta en el navegador
   las tablas nuevas y comprueba interfaz y lógica; lo que solo la base puede
   decir está en `docs/DIA_DE_MIGRACIONES.md`.
+
+## 2026-11-15 — F5.3: el sistema visual de Instagram, en verde OVENG
+
+Encargo del autor: calcar el acabado de Instagram —blanco plano, hairlines,
+tipografía del sistema, iconos outline— con el verde OVENG en el papel del
+azul. **Solo presentación**: ni lógica, ni rutas, ni RLS, ni migraciones. La
+fuente de verdad visual es ahora `docs/design/README.md`; los mockups pasan a
+históricos.
+
+### Decisiones
+
+- **Gris secundario #737373, no #8E8E8E.** El encargo pedía #8E8E8E para
+  tiempos y metadatos, y da 3,3:1 sobre blanco: no pasa AA, que F5.0 dejó
+  cumplido. #737373 (4,7:1) es además el que usa hoy Instagram. #8E8E8E queda
+  para iconos, donde basta 3:1. El verde pasa en los dos sentidos (5,1:1); el
+  verde sobre #EFEFEF se queda en 4,46:1, así que ahí el texto va en #262626.
+- **Ionicons, no Lucide.** Ya estaba en el proyecto y tiene la pareja
+  outline/relleno de cada icono: añadir un set nuevo era una dependencia sin
+  ganancia.
+- **Fuera Inter y `expo-linear-gradient`.** La fuente del sistema no se
+  descarga; el único degradado de la interfaz (portada de ficha y destacado)
+  desaparece. Las dos dependencias, desinstaladas.
+- **Ojo con la pila de fuentes:** meter `'Noto Color Emoji'` en ella hacía que
+  dígitos y espacios se pintaran con la fuente de emoji ("2 7 MIN"). Fuera:
+  los emoji salen igual por la reserva del sistema.
+- **Barra inferior sin etiquetas**, como pidió el autor: sustituye la decisión
+  de F0.2c. Las pestañas conservan su nombre accesible, que es lo que miran
+  las verificaciones.
+- **El avatar sale de la cabecera de Inicio:** Instagram tiene ahí solo la
+  campana y los mensajes; el perfil es la quinta pestaña.
+- **Publicación con la anatomía de Instagram:** foto **cuadrada** (antes
+  16:10), acciones sin números, "X Me gusta" debajo, pie "nombre texto" y el
+  tiempo en 10 px. El bocadillo de "Enviar mensaje" sigue a la derecha de la
+  cabecera en vez de un "···": el "···" sin menú sería un control mudo, y el
+  bocadillo junto a cada autor es una función de F4.6 que se conserva.
+- **La cabecera enseña el nombre, no el @usuario.** Instagram pone el usuario;
+  aquí el nombre visible ayuda más en una comunidad que se conoce. El perfil sí
+  lleva el usuario arriba, sin arroba.
+- **Rejilla de tres columnas en el perfil.** Una publicación sin foto —que en
+  Instagram no existe— se pinta como su texto sobre el gris suave, para que la
+  rejilla no tenga huecos.
+- **Emoji de procedencia (🛰️ 📡 📋), conservados a propósito.** El encargo
+  quita los emoji como iconos de interfaz, y se quitaron (📍, 🌿, 🌱, ↗); pero
+  estos son una regla de marca de 08_DATOS_EN_VIVO.md y los comprueban varias
+  verificaciones. Cambiarlos es decisión del autor, no de una pasada visual.
+- **Sin modo oscuro**: no existía, así que no se construye (backlog, con sus
+  valores).
+
+### Lo que no se pudo cerrar
+
+- **Comparativa lado a lado con Instagram:** no se capturó Instagram. Sacar
+  pantallas de Instagram exige una cuenta y automatizar su web, que sus
+  condiciones prohíben. Las capturas de OVENG están en
+  `docs/verificacion/f53/despues/`; la comparación con el móvil del autor
+  queda como comprobación manual.
+- Las capturas sin interfaz usan DejaVu Sans (es lo que hay en el entorno),
+  más ancha que la fuente de un móvil: en un teléfono el texto ocupa menos.

@@ -39,8 +39,8 @@ El porqué de cada una, enlazado.
 - **Día de migraciones**: desde la `010` se escriben y se aplican juntas; lista en `docs/DIA_DE_MIGRACIONES.md`. [F5.2]
 - Con una iniciativa la relación es **Unirme**, no Seguir; crearla publica su anuncio (`posts.entity_id` a la iniciativa); el perfil enseña «Organiza» y «Participa», públicas. [F5.4]
 - Iniciativas **autocontenidas**: sin enlaces externos (aviso al pegar, `012` en la base); el único enlace externo es la web de una entidad. [F5.4]
-- La iniciativa **cae con su organizadora** y su anuncio con ella; las de la comunidad, con lugar: `016`, **pendiente de aplicar**. [F5.4]
-- 010–015 **aplicadas el 2026-11-15**. [F5.4]
+- La iniciativa **cae con su organizadora** y su anuncio con ella; las de la comunidad, con lugar: `016`. [F5.4]
+- 010–016 **aplicadas el 2026-11-15**. [F5.4] [F5.5]
 
 ### Interfaz
 
@@ -48,6 +48,7 @@ El porqué de cada una, enlazado.
 - Tokens semánticos y solo modo claro. Gris secundario **#737373**, no #8E8E8E (3,3:1 no pasa AA); #8E8E8E solo para iconos. [F0.2] [F5.3]
 - Barra inferior **sin etiquetas** (sustituye F0.2c); el nombre accesible de cada pestaña es la garantía. [F5.3]
 - Todo control que no hace nada **avisa**: nada pulsable sin respuesta. [F1.6] [F2.6]
+- **Compartir con marca:** tarjeta-imagen (historia y cuadrada) dibujada en canvas, entregada como **archivo** con el enlace en el texto; sin archivos, descarga + enlace copiado. Se dibuja **antes** del gesto de compartir (Safari). Vídeo y marca de agua, fase 2. [F5.5]
 - Una publicación se comparte por **`/publicacion/[id]`** (pública, en frío por el `404.html`) o **por mensaje** como mini-tarjeta. OG tags solo genéricas mientras no haya servidor. [F4.7]
 - El dato ambiental va **entre** publicaciones (tras la tercera), no encabezando el feed. [F2.5]
 - **Norte: "el Instagram de las causas y amantes del medioambiente"** (AGENTS.md); última auditoría en `docs/auditoria-v1.md`. [F5.0]
@@ -65,6 +66,7 @@ El porqué de cada una, enlazado.
 - Export siempre con `--clear` y comprobando la URL de Supabase dentro del bundle. [verif-f11]
 - El export estático no pinta contenido (guard de sesión): aceptado mientras el SEO no importe. [F1.2b]
 - Teselas OSM y worker de MapLibre sin vendorizar: válidos para la demo, no para un lanzamiento. [F2.3]
+- OG **genéricas con el lockup** (1200×630, `summary_large_image`) en `+html.tsx` y `404.html`; las de cada ruta piden servidor. [F4.7] [F5.5]
 
 ### Verificación y entorno
 
@@ -74,6 +76,7 @@ El porqué de cada una, enlazado.
 - Cada script limpia solo su subdirectorio de capturas; lo manual va en `docs/verificacion/produccion/`. [diag-0927]
 - `service_role` solo en el shell; la limpieza borra solo `@ovengtest.dev`, fijo en el código. [F1.6]
 - La limpieza borra las **iniciativas** de una cuenta de prueba antes que la cuenta: sin dueña parecerían curadas. [F5.4]
+- Lo que una verificación **publica**, lo borra ella misma al acabar, sin esperar a la clave. [F5.5]
 - Cada verificación **termina** borrando sus cuentas de prueba y **empieza** borrando las que queden (red de seguridad), si la clave está exportada en el shell; sin ella avisa y sigue. `verify:all` falla si queda residuo. Nunca dos baterías a la vez. [cierre-1017]
 - **Latido anti-pausa**: `keepalive.yml` lee una entidad cada dos días; el plan gratuito de Supabase pausa a los ~7 días sin actividad. [cierre-1017]
 - Supabase: URL base sin `/rest/v1`; "Confirm email" desactivado (reactivarlo exige SMTP propio); rechaza `@example.com`. [verif-f11]
@@ -116,6 +119,58 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
   el icono y el splash nativos siguen siendo los de Expo.
 
 ---
+
+## 2026-11-15 — F5.5: compartir con marca, tarjetas OVENG
+
+Encargo del autor, con las decisiones tomadas: compartir genera una
+**imagen-tarjeta** con marca y el enlace va con ella; vídeo y marca de agua de
+salida, a la fase 2. Prerrequisito: la `016` aplicada. **Comprobado contra la
+base antes de empezar**: una iniciativa sin lugar la rechaza
+`entities_community_place` (la sonda dejó una cuenta `probe016-…@ovengtest.dev`,
+que borra la próxima limpieza con la clave).
+
+### Decisiones
+
+- **La tarjeta se dibuja al abrir la vista previa, no al pulsar Compartir.**
+  Safari solo abre la hoja del sistema si `navigator.share` se llama dentro
+  del gesto; cargar la foto y dibujar entre medias lo rompería. Por eso
+  «Compartir tarjeta» abre una vista previa con el formato a elegir, y
+  «Compartir imagen» ya tiene el archivo. Cada formato se dibuja una vez.
+- **El enlace va en el `text`, no en `url`**: varias apps descartan el campo
+  `url` cuando llega con un archivo.
+- **«Te invita» es de quien comparte.** Si comparte quien organiza, «@ella
+  organiza»; otra persona con cuenta, «@tú te invita»; sin cuenta, «Organiza
+  @ella». El criterio de cierre pedía «mi @».
+- **El anuncio de una iniciativa comparte la iniciativa**: su tarjeta y el
+  enlace a la **ficha**, que es donde la gente se une. «Enviar por mensaje»
+  sigue enviando el post.
+- **Sin foto, fondo de marca plano**: el verde y la tortuga-O blanca, sin
+  degradado (regla 1 de F5.3). Si la foto no se deja leer (CORS), igual.
+- **La URL de la tarjeta, entera**, en dos líneas si hace falta y partida por
+  `/` o `-`. Cortarla con «…» quitaba el camino de vuelta: en producción,
+  `expeavomo15.github.io/oveng-envhealth/entidad/<slug>` no cabe en una línea.
+- **JPEG al 90 %**: 50–230 KB por tarjeta, frente a varios MB en PNG con foto.
+- **Solo web**: la hoja ofrece la tarjeta donde hay canvas. En nativo,
+  backlog.
+- **OG**: lo que Pages permite es la imagen genérica, ahora el lockup a
+  1200×630 con `summary_large_image`. Las de cada iniciativa, con el servidor.
+
+### Comprobado
+
+- `verify:f55` contra la base real; las ocho tarjetas guardadas tal cual en
+  `docs/verificacion/f55/`, con la foto medida por píxel (naranja en la
+  iniciativa, azul en el post) y el logo contado en el pie.
+- En la revisión a ojo salieron dos fallos que la prueba no veía: «@anate
+  invita» (el corte de línea se comía el espacio) y la URL partida en mitad de
+  una palabra. Arreglados.
+- `verify:all` con 23: **21 a la primera**. `f15` y `mvp` fallaron, y era
+  culpa de `verify:f55`: no borraba sus publicaciones y, sin la clave de
+  servicio, cinco pasadas dejaron 17 posts de la última hora encima del feed
+  «Para ti», por delante de lo que esas dos siembran con 45–100 minutos de
+  antigüedad. Ahora `f55` borra lo suyo al terminar, las 17 se borraron
+  entrando con sus cuentas, y `f55`, `f15` y `mvp` pasan seguidas.
+- **Lección**: una verificación que publica tiene que borrar sus publicaciones
+  ella misma, sin esperar a la clave de servicio, como hacen `f15` y `mvp`.
 
 ## 2026-11-15 — F5.4: iniciativas con «Unirme», anuncio en el feed y perfil
 
@@ -187,60 +242,3 @@ de migraciones**: el autor aplicó 010–015.
   EcoGuinea) y la simulación de `f52` no devolvía el id al crear ni tenía otra
   organizadora. Puestas al día y en verde por separado. Sin la clave de
   servicio en el shell, las cuentas de prueba de esta sesión siguen en Auth.
-
-## 2026-11-15 — F5.3: el sistema visual de Instagram, en verde OVENG
-
-Encargo del autor: calcar el acabado de Instagram —blanco plano, hairlines,
-tipografía del sistema, iconos outline— con el verde OVENG en el papel del
-azul. **Solo presentación**: ni lógica, ni rutas, ni RLS, ni migraciones. La
-fuente de verdad visual es ahora `docs/design/README.md`; los mockups pasan a
-históricos.
-
-### Decisiones
-
-- **Gris secundario #737373, no #8E8E8E.** El encargo pedía #8E8E8E para
-  tiempos y metadatos, y da 3,3:1 sobre blanco: no pasa AA, que F5.0 dejó
-  cumplido. #737373 (4,7:1) es además el que usa hoy Instagram. #8E8E8E queda
-  para iconos, donde basta 3:1. El verde pasa en los dos sentidos (5,1:1); el
-  verde sobre #EFEFEF se queda en 4,46:1, así que ahí el texto va en #262626.
-- **Ionicons, no Lucide.** Ya estaba en el proyecto y tiene la pareja
-  outline/relleno de cada icono: añadir un set nuevo era una dependencia sin
-  ganancia.
-- **Fuera Inter y `expo-linear-gradient`.** La fuente del sistema no se
-  descarga; el único degradado de la interfaz (portada de ficha y destacado)
-  desaparece. Las dos dependencias, desinstaladas.
-- **Ojo con la pila de fuentes:** meter `'Noto Color Emoji'` en ella hacía que
-  dígitos y espacios se pintaran con la fuente de emoji ("2 7 MIN"). Fuera:
-  los emoji salen igual por la reserva del sistema.
-- **Barra inferior sin etiquetas**, como pidió el autor: sustituye la decisión
-  de F0.2c. Las pestañas conservan su nombre accesible, que es lo que miran
-  las verificaciones.
-- **El avatar sale de la cabecera de Inicio:** Instagram tiene ahí solo la
-  campana y los mensajes; el perfil es la quinta pestaña.
-- **Publicación con la anatomía de Instagram:** foto **cuadrada** (antes
-  16:10), acciones sin números, "X Me gusta" debajo, pie "nombre texto" y el
-  tiempo en 10 px. El bocadillo de "Enviar mensaje" sigue a la derecha de la
-  cabecera en vez de un "···": el "···" sin menú sería un control mudo, y el
-  bocadillo junto a cada autor es una función de F4.6 que se conserva.
-- **La cabecera enseña el nombre, no el @usuario.** Instagram pone el usuario;
-  aquí el nombre visible ayuda más en una comunidad que se conoce. El perfil sí
-  lleva el usuario arriba, sin arroba.
-- **Rejilla de tres columnas en el perfil.** Una publicación sin foto —que en
-  Instagram no existe— se pinta como su texto sobre el gris suave, para que la
-  rejilla no tenga huecos.
-- **Emoji de procedencia (🛰️ 📡 📋), conservados a propósito.** El encargo
-  quita los emoji como iconos de interfaz, y se quitaron (📍, 🌿, 🌱, ↗); pero
-  estos son una regla de marca de 08_DATOS_EN_VIVO.md y los comprueban varias
-  verificaciones. Cambiarlos es decisión del autor, no de una pasada visual.
-- **Sin modo oscuro**: no existía, así que no se construye (backlog, con sus
-  valores).
-
-### Lo que no se pudo cerrar
-
-- **Comparativa lado a lado con Instagram:** no se capturó Instagram. Sacar
-  pantallas de Instagram exige una cuenta y automatizar su web, que sus
-  condiciones prohíben. Las capturas de OVENG están en
-  `docs/verificacion/f53/despues/`; la comparación con el móvil del autor
-  queda como comprobación manual.
-- Las capturas sin interfaz usan DejaVu Sans (es lo que hay en el entorno),
-  más ancha que la fuente de un móvil: en un teléfono el texto ocupa menos.

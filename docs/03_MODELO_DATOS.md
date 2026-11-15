@@ -329,7 +329,7 @@ null`) dice quién: nulo es contenido del seed. La app la enseña con la etiquet
 - **Sin seguir iniciativas.** `entity_follows` sigue admitiendo cualquier
   entidad; la app ya no lo ofrece para iniciativas ni lo lee. Las filas que
   hubiera se **conservan** sin efecto (no se borra lo que alguien hizo).
-- **`016` (escrita, sin aplicar):** `created_by` pasa a `on delete cascade`
+- **`016` (aplicada el 2026-11-15):** `created_by` pasa a `on delete cascade`
   —borrar una cuenta borra sus iniciativas en vez de dejarlas sin dueña y con
   aspecto de curadas—; un trigger retira los anuncios al borrar una
   iniciativa; y las de la comunidad necesitan lugar (`entities_community_place`,
@@ -579,7 +579,7 @@ Viven en `supabase/migrations/`:
 | `013_initiative_participants.sql` | Unirse a una iniciativa: `initiative_participants` (F5.2). **Aplicada el 2026-11-15.** |
 | `014_initiative_reminders.sql` | Recordatorios en la campana: `notifications.entity_id`, tipos `reminder_day`/`reminder_soon`, `sync_my_reminders()` (F5.2). **Aplicada el 2026-11-15.** |
 | `015_profile_zones.sql` | La zona de cada persona: `profile_zones` (privada) y la vista `public_profile_zones` (F5.2). **Aplicada el 2026-11-15.** |
-| `016_initiative_lifecycle.sql` | La iniciativa cae con su organizadora, su anuncio se retira con ella y las de la comunidad necesitan lugar (F5.4). **Escrita, pendiente de aplicar.** |
+| `016_initiative_lifecycle.sql` | La iniciativa cae con su organizadora, su anuncio se retira con ella y las de la comunidad necesitan lugar (F5.4). **Aplicada el 2026-11-15.** |
 
 Cada una va envuelta en `begin; … commit;`: si algo falla a mitad, no queda nada
 aplicado a medias.
@@ -614,9 +614,8 @@ medias, pero tampoco aplica la mitad buena.
     comentarios todavía no están disponibles". Después, `npm run verify:f47`.
 12. **Desde la `010`, no una a una:** se aplican todas juntas el día de
     migraciones, en el orden y con las comprobaciones de
-    [DIA_DE_MIGRACIONES.md](DIA_DE_MIGRACIONES.md). De la `010` a la `015`,
-    aplicadas el 2026-11-15; la `016` (F5.4) espera al siguiente, con sus
-    instrucciones en ese mismo documento.
+    [DIA_DE_MIGRACIONES.md](DIA_DE_MIGRACIONES.md). De la `010` a la `016`,
+    aplicadas el 2026-11-15.
 
 Si el paso 4 devuelve un error de permisos al crear políticas sobre
 `storage.objects`, crear las mismas reglas desde **Storage → Policies** en el

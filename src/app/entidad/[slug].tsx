@@ -46,7 +46,9 @@ import {
   type RatingWithAuthor,
 } from '@/lib/entities';
 import { groupMetrics } from '@/lib/metrics';
+import { initiativeShareTarget } from '@/lib/share-targets';
 import { entityUrl } from '@/lib/site';
+import { ShareSheet } from '@/components/feed/share-sheet';
 import { colors, environmentalCategories, screenPadding, spacing } from '@/theme';
 
 type Loaded = {
@@ -115,12 +117,13 @@ export default function EntityScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [busy, setBusy] = useState(false);
   const [rating, setRating] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
   // De la sesión, no del perfil, que llega después: con `viewer.id` la pantalla
@@ -296,6 +299,12 @@ export default function EntityScreen() {
 
   async function share() {
     if (!entity) return;
+    // Una iniciativa-evento se comparte con su tarjeta (F5.5); lo demás, con
+    // el enlace, como siempre.
+    if (entity.type === 'iniciativa' && entity.starts_at) {
+      setSharing(true);
+      return;
+    }
     const url = entityUrl(entity.slug, pathname);
 
     try {
@@ -560,6 +569,18 @@ export default function EntityScreen() {
           busy={rating}
           onClose={() => setSheetOpen(false)}
           onSubmit={submitRating}
+        />
+      ) : null}
+
+      {sharing && entity.starts_at ? (
+        <ShareSheet
+          target={initiativeShareTarget(
+            { ...entity, starts_at: entity.starts_at },
+            profile ? { id: profile.id, username: profile.username } : null,
+            pathname,
+          )}
+          visible
+          onClose={() => setSharing(false)}
         />
       ) : null}
     </Screen>

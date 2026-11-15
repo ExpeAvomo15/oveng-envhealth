@@ -1,44 +1,46 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { usePathname, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { CardPanel } from '@/components/share/card-panel';
 import { Avatar, Button, Text } from '@/components/ui';
 import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
 import { refreshInbox, useConversationList } from '@/hooks/use-messages';
 import type { FeedPost } from '@/lib/feed';
 import { MessagesUnavailable, sendSharedPost, type ConversationSummary } from '@/lib/messages';
-import { canShareNatively, copyLink, shareLink, shareSnippet } from '@/lib/share';
-import { postUrl } from '@/lib/site';
+import { canShareNatively, copyLink, shareLink } from '@/lib/share';
+import type { ShareTarget } from '@/lib/share-targets';
 import { colors, radius, spacing } from '@/theme';
 
 export type ShareSheetProps = {
-  post: FeedPost;
+  /** Qué sale fuera: el enlace y la tarjeta con marca (`lib/share-targets`). */
+  target: ShareTarget;
+  /** La publicación que se puede enviar por mensaje (F4.7). Sin ella, no se ofrece. */
+  post?: FeedPost;
   visible: boolean;
   onClose: () => void;
 };
 
 /**
- * Compartir una publicación (F4.7), con los dos alcances de Instagram:
+ * Compartir (F4.7, F5.5), con los dos alcances de Instagram:
  *
  * - **Dentro de OVENG**: "Enviar por mensaje" a una de tus conversaciones
  *   aceptadas. Llega como una mini-tarjeta que lleva a la publicación.
- * - **Fuera**: la hoja del sistema (Web Share) con el enlace directo, o
- *   copiarlo cuando el navegador no tiene hoja —un escritorio—.
+ * - **Fuera**: **"Compartir tarjeta"** —una imagen con marca, foto, datos y la
+ *   URL, en formato historia o cuadrado (F5.5)—, la hoja del sistema con el
+ *   enlace, y "Copiar enlace".
+ *
+ * La tarjeta se dibuja en un canvas: solo web, que es donde vive la demo.
  */
-export function ShareSheet({ post, visible, onClose }: ShareSheetProps) {
-  const pathname = usePathname();
-  const url = postUrl(post.id, pathname);
+export function ShareSheet({ target, post, visible, onClose }: ShareSheetProps) {
   const native = canShareNatively();
-  const authorName = post.author.display_name?.trim() || post.author.username;
+  const [mode, setMode] = useState<'menu' | 'card'>('menu');
+  const { url } = target.link;
 
   async function shareOutside() {
-    const outcome = await shareLink({
-      url,
-      title: `Publicación de ${authorName} en OVENG`,
-      text: shareSnippet(post.content),
-    });
+    const outcome = await shareLink(target.link);
     if (outcome === 'copied') showToast('Enlace copiado');
     else if (outcome === 'failed') showToast('No se ha podido compartir el enlace.');
     if (outcome !== 'cancelled') onClose();
@@ -56,8 +58,17 @@ export function ShareSheet({ post, visible, onClose }: ShareSheetProps) {
         <Pressable style={styles.fill} onPress={onClose} accessibilityLabel="Cerrar" />
         <View style={styles.sheet} accessibilityViewIsModal>
           <View style={styles.header}>
+            {mode === 'card' ? (
+              <Pressable
+                onPress={() => setMode('menu')}
+                accessibilityRole="button"
+                accessibilityLabel="Volver"
+                style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+                <Ionicons name="chevron-back" size={20} color={colors.text} />
+              </Pressable>
+            ) : null}
             <Text variant="subtitle" style={styles.fill}>
-              Compartir
+              {mode === 'card' ? 'Compartir tarjeta' : 'Compartir'}
             </Text>
             <Pressable
               onPress={onClose}
@@ -68,17 +79,29 @@ export function ShareSheet({ post, visible, onClose }: ShareSheetProps) {
             </Pressable>
           </View>
 
-          <Text variant="label" color="textSecondary">
-            Enviar por mensaje
-          </Text>
-          {visible ? <SendToChat post={post} onClose={onClose} /> : null}
+          {mode === 'card' ? (
+            <CardPanel target={target} onDone={onClose} />
+          ) : (
+            <>
+              {post ? (
+                <>
+                  <Text variant="label" color="textSecondary">
+                    Enviar por mensaje
+                  </Text>
+                  {visible ? <SendToChat post={post} onClose={onClose} /> : null}
+                  <View style={styles.divider} />
+                </>
+              ) : null}
 
-          <View style={styles.divider} />
-
-          {native ? (
-            <SheetAction icon="share-social-outline" label="Compartir en otras apps" onPress={shareOutside} />
-          ) : null}
-          <SheetAction icon="link-outline" label="Copiar enlace" onPress={copy} />
+              {Platform.OS === 'web' ? (
+                <SheetAction icon="image-outline" label="Compartir tarjeta" onPress={() => setMode('card')} />
+              ) : null}
+              {native ? (
+                <SheetAction icon="share-social-outline" label="Compartir en otras apps" onPress={shareOutside} />
+              ) : null}
+              <SheetAction icon="link-outline" label="Copiar enlace" onPress={copy} />
+            </>
+          )}
         </View>
       </View>
     </Modal>
@@ -196,7 +219,7 @@ function SheetAction({
   label,
   onPress,
 }: {
-  icon: 'share-social-outline' | 'link-outline';
+  icon: 'share-social-outline' | 'link-outline' | 'image-outline';
   label: string;
   onPress: () => void;
 }) {

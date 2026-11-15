@@ -194,7 +194,10 @@ procedencia + OpenAQ, cron y compartir con marca son hoy F4.8, F4.9 y F4.10.
 - [ ] **F4.9 cron en Railway** — lecturas horarias en Supabase: histórico, la
       clave de OpenAQ fuera del cliente y sin gastar una llamada por visita.
       Desbloquea la gráfica de evolución.
-- [ ] **F4.10 compartir con marca** — todo lo que sale de la plataforma lleva
+- [ ] **F4.10 compartir con marca** — **las tarjetas, hechas en F5.5**
+      (iniciativas y publicaciones; falta la de una medición); la marca de
+      agua pasa a la fase 2 con el vídeo, y queda lo de abajo de OG por ruta.
+      Todo lo que sale de la plataforma lleva
       marca y camino de vuelta; dentro, el contenido queda limpio. Tarjetas 9:16
       para estados de WhatsApp (contenido, logo, dato y URL), marca de agua con
       la tortuga-O blanca **solo** al descargar o compartir una imagen como
@@ -302,6 +305,35 @@ funcionalidad nueva.
       devolver el id). Capturas en `docs/verificacion/f54/` (con la demo
       publicada antes del cambio, en `00-*`).
 
+- [x] **F5.5 compartir con marca: tarjetas OVENG** — la línea "marca en
+      lo que sale" de @docs/07_CRECIMIENTO.md. La hoja de compartir gana
+      **«Compartir tarjeta»** en la ficha de una iniciativa y en cualquier
+      publicación (el anuncio de una iniciativa comparte la iniciativa, con el
+      enlace a su ficha): una imagen dibujada en el navegador, **historia
+      1080×1920** o **cuadrada 1080×1080**, con la foto —o el fondo de marca,
+      verde plano con la tortuga-O blanca—, el título, «Sáb 22 nov · 10:00», el
+      lugar, «@tú te invita» / «@tú organiza» / «Organiza @ella» sin cuenta, el
+      lockup de OVENG y la URL entera (en dos líneas si hace falta). Una
+      publicación lleva su foto o, sin ella, su texto grande, y su @. Se
+      entrega como **archivo** con la Web Share API y el enlace en el texto;
+      sin soporte de archivos, **se descarga y el enlace se copia** («Imagen
+      descargada y enlace copiado»). Se dibuja al abrir la vista previa —Safari
+      solo abre la hoja dentro del gesto— y un doble toque no comparte dos
+      veces. «Copiar enlace» y «Enviar por mensaje» siguen. **OG estáticas**
+      con el lockup a 1200×630 y tarjeta grande. Vídeo y marca de agua: fase 2
+      (backlog). La **`016` está aplicada** (comprobado contra la base antes de
+      empezar). Verificado con `npm run verify:f55` contra la base real: las
+      ocho tarjetas guardadas tal cual, con su tamaño, la foto de verdad
+      medida por píxel, el logo, el @, la fecha y la URL; archivo y enlace con
+      archivos simulados; descarga y copia sin ellos (escritorio y Web Share
+      solo de enlaces); títulos de 80 caracteres y sin foto; el enlace abre la
+      ficha. `verify:all` con **23**: veintiuna a la primera; `f15` y `mvp`
+      cayeron porque `verify:f55` no borraba sus publicaciones y, sin clave de
+      servicio, sus pasadas llenaron la primera página del feed por encima de
+      lo que esas dos siembran; ahora `f55` borra lo suyo y las dos pasan.
+      Tarjetas y capturas en
+      `docs/verificacion/f55/`.
+
 ## Backlog post-demo
 
 Todo lo que se dejó fuera **a propósito**, agrupado y sin repetir. Nada de esto
@@ -330,6 +362,16 @@ Fuera de esta lista, y sin prisa: imágenes y grupos.
   PWA con service worker. Hoy los avisos van solo a la campana.
 - **Iniciativas que se repiten** ("todos los sábados") y **lista de asistentes
   exportable** para quien organiza (F5.2). Post-F3.
+- **Compartir, fase 2** (F5.5, decidir post-F3): **vídeo** y **marca de agua
+  de salida** a lo TikTok sobre lo que se descarga. El Storage gratuito
+  (~1 GB en total) no da para vídeo hoy.
+- **OG por iniciativa y por publicación** (F5.5): título, foto y fecha de cada
+  una en la vista previa del enlace. Pide algo que responda en el servidor
+  —HTML pre-renderizado o una función en el borde—; va con el cron (F4.9) y
+  F4.10. Hoy las OG son genéricas, con el logo.
+- **Tarjetas en nativo** (F5.5): se dibujan con el canvas del navegador; en
+  iOS y Android haría falta `react-native-view-shot` o Skia. Y la **tarjeta
+  de una medición** de aire ("Calidad del aire en Malabo hoy: Buena").
 - **Notificaciones push de verdad** (post-F3): service worker, un servidor
   que las envíe y, en iOS, la PWA instalada. Hipótesis a contrastar en F3:
   ¿la gente vuelve sin que la empujen? Si vuelve, la campana basta.

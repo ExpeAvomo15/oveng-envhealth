@@ -190,23 +190,32 @@ grupo, en una descarga— la imagen viaja sola, y si no dice de dónde viene ni
 cómo llegar, el uso no genera distribución. Es el principio *cada uso genera
 distribución* aplicado al objeto que viaja.
 
-Tres piezas, de la más deliberada a la más automática. **Documentadas, no
-construidas**: son la tarea F4.10 de @docs/plan.md.
+Tres piezas, de la más deliberada a la más automática. **La primera está
+construida desde F5.5** (2026-11-15); la segunda pasa a la fase 2 con el vídeo,
+y de la tercera solo hay la versión genérica. Lo que queda es F4.10 en
+@docs/plan.md.
 
-1. **Tarjetas compartibles generadas.** Una imagen compuesta a propósito para
+1. **Tarjetas compartibles generadas.** *Hechas en F5.5* para iniciativas y
+   publicaciones (historia 1080×1920 y cuadrada 1080×1080, dibujadas en el
+   navegador y entregadas como **archivo** por la Web Share API, con el enlace
+   en el texto; en escritorio se descargan y el enlace se copia). Falta la de
+   una **medición** de aire, que es la de la frase de arriba. Una imagen compuesta a propósito para
    compartir: el contenido (una medición, una publicación, una entidad), el
    logo, el dato con su procedencia y la URL de vuelta. Formato vertical 9:16
    (1080 × 1920) para **estados de WhatsApp**, con el texto grande y el dato
    arriba, porque un estado se ve unos segundos a tamaño de móvil. El logo
    sale de `docs/design/brand/`: el lockup sobre fondo claro y la versión blanca
    sobre el color de la categoría.
-2. **Marca de agua al sacar una imagen como fichero.** Solo cuando alguien
+2. **Marca de agua al sacar una imagen como fichero.** *Fase 2, con el
+   vídeo* (decisión del autor en F5.5: el Storage gratuito, ~1 GB en total,
+   no da para vídeo hoy; se decide tras F3). Solo cuando alguien
    **descarga o comparte** la foto de una publicación como archivo: la tortuga-O
    **blanca** en una esquina, pequeña y semitransparente, más la URL corta. Se
    compone en el cliente con un `canvas` en el momento de compartir; el
    original en Storage y la imagen en el feed no se tocan. Si quien la recibe la
    reenvía, la marca va con ella.
-3. **OG tags por ruta.** Los metadatos que leen WhatsApp, Telegram o X para
+3. **OG tags por ruta.** *Hoy, genéricas pero con marca* (F5.5: el lockup a
+   1200×630 y tarjeta grande); las de cada iniciativa, con el cron. Los metadatos que leen WhatsApp, Telegram o X para
    pintar la vista previa de un enlace: título, descripción e imagen de la
    publicación, la entidad o la zona. Es lo más barato y lo que más multiplica,
    porque cada enlace pegado en un grupo se convierte en una tarjeta.

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { Avatar, Text } from '@/components/ui';
 import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
 import { likePost, unlikePost, type FeedPost } from '@/lib/feed';
+import { postShareTarget } from '@/lib/share-targets';
 import { relativeTime } from '@/lib/time';
 import { colors, radius, spacing } from '@/theme';
 
@@ -38,6 +39,7 @@ export type PostCardProps = {
 export function PostCard({ post, onPressBody, variant = 'card', onPressComments }: PostCardProps) {
   const flush = variant === 'feed';
   const router = useRouter();
+  const pathname = usePathname();
   const { profile } = useAuth();
   const [sharing, setSharing] = useState(false);
 
@@ -267,7 +269,14 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
       </View>
 
       {/* Montada solo al abrirla: dentro carga tus conversaciones. */}
-      {sharing ? <ShareSheet post={post} visible onClose={() => setSharing(false)} /> : null}
+      {sharing ? (
+        <ShareSheet
+          target={postShareTarget(post, profile ? { id: profile.id, username: profile.username } : null, pathname)}
+          post={post}
+          visible
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
     </View>
   );
 }

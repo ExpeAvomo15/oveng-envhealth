@@ -30,15 +30,24 @@ export default function Root({ children }: PropsWithChildren) {
           una publicación entra por el 404.html, así que no hay HTML propio por
           ruta donde poner su título y su foto. Eso llega con un servidor
           (notas, F4.7). Van también en public/404.html.
+          F5.5: la imagen es el lockup de OVENG a 1200×630 (la proporción que
+          piden WhatsApp, X y Facebook), en vez del icono cuadrado.
         */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="OVENG EnvHealth" />
         <meta property="og:title" content="OVENG EnvHealth · la red social ambiental" />
         <meta property="og:description" content={SHARE_DESCRIPTION} />
-        <meta property="og:image" content={`${SITE_URL}/icon-512.png`} />
-        <meta property="og:image:alt" content="Logo de OVENG EnvHealth" />
+        <meta property="og:url" content={`${SITE_URL}/`} />
+        <meta property="og:image" content={`${SITE_URL}/og-oveng.png`} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Logo de OVENG: la tortuga-O y el nombre, en verde" />
         <meta property="og:locale" content="es_ES" />
-        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="OVENG EnvHealth · la red social ambiental" />
+        <meta name="twitter:description" content={SHARE_DESCRIPTION} />
+        <meta name="twitter:image" content={`${SITE_URL}/og-oveng.png`} />
 
         {/*
           Icono de la webapp (el favicon lo pone Expo desde `web.favicon`).

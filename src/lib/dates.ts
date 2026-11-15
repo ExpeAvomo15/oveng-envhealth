@@ -56,3 +56,13 @@ export function countdown(date: Date, now = new Date()): string | null {
   const months = Math.round(days / 30);
   return `en ${months} meses`;
 }
+
+/**
+ * La fecha corta de una tarjeta para compartir (F5.5): "Sáb 22 nov · 10:00".
+ * Sin puntos de abreviatura, que en una imagen sobran.
+ */
+export function formatCardDate(date: Date): string {
+  const weekday = date.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
+  const month = date.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${date.getDate()} ${month} · ${toTimeInput(date)}`;
+}
