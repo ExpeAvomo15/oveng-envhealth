@@ -448,7 +448,7 @@ sigue vacía.
 | -- | ------- | ---------------- |
 | S-4 | `verified` autoasignable (BLOQUEANTE) | `010` aplicada el 2026-11-15: solo `service_role` la cambia. |
 | S-5 | Longitudes de `profiles` sin tope en la base | La misma `010`. |
-| I-10 | Recuperar contraseña no llegaba (IMPORTANTE) | **F5.6:** SMTP propio con Resend y dominio verificado; plantilla en español con `token_hash`, que vale en cualquier navegador o dispositivo. Envío aceptado por Resend desde Supabase; prueba en bandeja real, del autor (ver plan). |
+| I-10 | Recuperar contraseña no llegaba (IMPORTANTE) | **F5.6, comprobado de punta a punta en producción con un buzón externo real:** se pide en la demo, el correo llega en 5 s, el enlace aterriza en `/restablecer`, la pantalla lo canjea, se guarda la nueva y la antigua deja de entrar. Lo que lo rompía era la **Site URL**, que seguía en `localhost:3000` desde la reconstrucción (corregida por el autor); el correo integrado de Supabase sí entrega hoy fuera del equipo. **Resend y la plantilla con `token_hash` no están aplicados** (el remitente sigue siendo Supabase): ver *Puede esperar*. |
 | I-3 | El perfil no enseñaba sus publicaciones | Lista en F5.0, **rejilla de tres columnas** en F5.3 y pestaña **Iniciativas** («Organiza»/«Participa») en F5.4. |
 | T-4 | Cuatro Inter en TTF en la primera carga (MENOR) | **A medias:** F5.3 pasó a la fuente del sistema y quitó Inter (~1,4 MB). Ionicons sigue en TTF (390 KB). |
 | — | Iniciativas huérfanas que parecían curadas | `016`: la iniciativa cae con su organizadora y su anuncio con ella. |
@@ -468,40 +468,63 @@ sigue vacía.
 
 ### Nuevo en este repaso
 
-**N-1 · Privacidad y condiciones · BLOQUEANTE (para desconocidos).** No hay
-política de privacidad ni condiciones de uso en ninguna pantalla, y la app
-guarda correo, **zona de cada persona** (F5.2), mensajes privados y fotos. Con
-gente en Málaga, es un servicio en la UE sujeto al RGPD: hay que decir qué se
-guarda, para qué, dónde (Supabase, Resend en Irlanda, Open-Meteo y GBIF con la
-coordenada redondeada) y cómo se borra. Entre conocidos que lo han oído del
-autor da igual; a un desconocido se le debe por escrito antes de registrarse.
+**N-0 · Restos de las pruebas en producción · BLOQUEANTE PARA F3.** Las
+verificaciones corren contra la base de producción. Sin la clave de servicio
+no pueden borrar iniciativas ni cuentas, y la batería de F5.6 dejó **15
+perfiles, 8 iniciativas y 8 publicaciones de prueba** a la vista («Prueba
+mwi79qhu» tres veces en el mapa). Es la segunda vez (F5.5 fue la primera).
+Arreglo de raíz: `verify:all` ya **no arranca sin la clave**; queda limpiar lo
+que hay.
 
-**N-2 · Borrar la cuenta desde la app · BLOQUEANTE (con N-1).** No existe. La
-base ya lo resuelve en cascada (y desde la `016`, también sus iniciativas),
-pero solo se puede con `service_role`. El derecho de supresión pide un camino
-que no dependa de escribir al autor.
+**N-1 · Privacidad y condiciones.** No hay política de privacidad ni
+condiciones de uso, y la app guarda correo, **zona de cada persona** (F5.2),
+mensajes privados y fotos. Hay gente en la UE: aplica el RGPD.
 
-**N-3 · Compartir en un móvil de verdad · MENOR.** Las tarjetas de F5.5 se
-comprobaron con la Web Share API simulada; falta ver que WhatsApp recibe la
-imagen y el enlace.
+**N-2 · Borrar la cuenta desde la app.** No existe. La base lo resuelve en
+cascada (y desde la `016`, también sus iniciativas), pero solo con
+`service_role`.
+
+**N-3 · Reclamar una página es instantáneo.** Cualquier cuenta reclama la
+página de una empresa o un lugar y publica ofertas de empleo con su nombre.
+Entre conocidos no pasa nada; con desconocidos es suplantación, y la oferta de
+trabajo falsa es una estafa clásica.
+
+**N-4 · Compartir en un móvil de verdad.** Las tarjetas de F5.5 se
+comprobaron con la Web Share API simulada.
 
 ## Veredicto de v1 (F5.6)
 
-**No. OVENG todavía no es v1, y no se debe enseñar a desconocidos como «el
-Instagram del medioambiente».** El producto funciona —23 verificaciones contra
-la base real, el ciclo social entero, el mapa, el dato vivo, las iniciativas y
-compartir con marca— y el correo ya sale bien. Faltan tres cosas, y solo dos
-son código:
+**v1.0 = lista para F3**, el listón que fijó el autor: enseñarla a 20–30
+personas de confianza. No es «abierta al mundo». El producto funciona —23
+verificaciones contra la base real, el ciclo social entero, el mapa con dato
+vivo, iniciativas y compartir con marca— y recuperar la contraseña funciona en
+producción.
 
-1. **Gente dentro** (P-1). F3.1 y el sembrado de F3.2: 50–100 personas de una
-   comunidad que se conoce. Un Instagram sin nadie no es un Instagram.
-2. **Denunciar y moderar** (P-2): denunciar un mensaje, una publicación, un
-   comentario, un perfil y una iniciativa, con lo denunciado guardado tal
-   cual; una cola donde alguien las revise; suspender una cuenta y retirar
-   contenido; límite de solicitudes de chat por día.
-3. **Privacidad** (N-1, N-2): política de privacidad y condiciones enlazadas
-   en el registro, y «Eliminar mi cuenta» en Editar perfil.
+### Bloqueante para F3
 
-**Con la comunidad *beachhead* sí se puede enseñar ya**, que es lo que F3.1
-necesita: gente que conoce al autor, a la que se le explica de palabra lo que
-el producto aún no dice por escrito. El tag `v1.0` espera a esos tres puntos.
+| Qué | Por qué aquí | Coste |
+| --- | ------------ | ----- |
+| **Limpiar los restos de prueba** (N-0) | Es lo primero que vería cualquiera: perfiles `f54omwi7cdo7` en Buscar, «Prueba mwi79qhu» en el mapa, publicaciones de verificación en el feed. | 5 min del autor: exportar la clave y `npm run verify:all`, que limpia al empezar y al terminar. |
+
+### Puede esperar (no impide F3)
+
+| Qué | Por qué puede esperar | Coste |
+| --- | --------------------- | ----- |
+| **Resend y la plantilla en español con `token_hash`** | Recuperar ya funciona con el correo de Supabase. Lo que falta: tope de pocos correos por hora (sobra para 25 personas), posible spam, remitente «Supabase Auth» en inglés y que el enlace solo vale en el navegador que lo pidió (si no, la pantalla lo dice y ofrece otro). | Corta, del autor, en el dashboard. El código ya está. |
+| **Denunciar y moderar** (P-2) | Entre gente que conoce al autor, un abuso se resuelve hablando. Obligatorio antes de desconocidos. | Larga: tablas y RLS, botones en cinco sitios, cola de revisión, suspender. |
+| **Privacidad: política y condiciones** (N-1) | Para F3 se explica de palabra. Por escrito antes de que se registre alguien a quien el autor no conoce. | Corta, pero pide al autor quién es el responsable y un contacto. |
+| **«Eliminar mi cuenta»** (N-2) | En F3 el autor puede borrar una cuenta a petición con la clave. | Media: función `security definer` (migración) y botón con confirmación. |
+| **Reclamar páginas con revisión** (N-3) | Entre conocidos nadie suplanta. | Media: `pending` en la política (migración) y una forma de aprobar. |
+| **Base de pruebas separada** | La causa de N-0. Con la clave obligatoria ya no se repite. | Media: otro proyecto de Supabase y las migraciones aplicadas. |
+| **Red vacía** (P-1) | F3 es justamente llenarla. | No es código. |
+| Tarjetas en un móvil real (N-4) | Es una comprobación, no un fallo conocido. | 5 min. |
+| Red lenta: medir e Ionicons en WOFF2 (I-7) | Con buena red carga en 3 s. | Media. |
+| Búsqueda sin acentos | «malaga» no encuentra Málaga; molesta, no rompe. | Corta (migración con `unaccent`). |
+| Vista previa propia por iniciativa y hosting fuera de Pages | Los enlaces ya se ven con la marca. | Larga: dominio y función en el borde. |
+| Recordatorios por correo y push | La campana basta para validar si vuelven solos. | Larga. |
+| Teselas propias y condiciones de Open-Meteo | Con 25 personas el uso es mínimo. | Media. |
+| Pulido: doble toque, pista de chips, perfil propio pedido tres veces | Menores. | Corta. |
+
+**Tag `v1.0` puesto en F5.6.** Antes de enseñarla, el autor limpia los restos
+(la única fila de arriba). Antes de abrir a desconocidos: moderación,
+privacidad, borrar cuenta y revisión de páginas.

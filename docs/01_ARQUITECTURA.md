@@ -136,10 +136,10 @@ enlace, las dos aceptadas:
   navegador donde se pidió, porque el verificador vive ahí; en otro, la
   pantalla lo dice.
 
-**El correo sale por Resend** (SMTP propio desde F5.6). El integrado de
-Supabase solo entrega al equipo del proyecto, dos correos por hora para todos,
-y Resend solo entrega a cualquiera desde **un dominio propio verificado**.
-Configuración en la checklist de abajo.
+**El correo sale todavía por el SMTP integrado de Supabase** (comprobado en
+F5.6: entrega fuera del equipo, con pocos correos por hora y la plantilla por
+defecto). Resend, con **un dominio propio verificado**, y la plantilla en
+`token_hash` están en la checklist de abajo, pendientes.
 
 ### Checklist de Auth al crear o reconstruir el proyecto de Supabase
 
@@ -160,7 +160,8 @@ En *Authentication*, y **antes** de dar el proyecto por bueno:
 - [ ] **Redirect URLs** (*URL Configuration*), las dos:
       `https://expeavomo15.github.io/oveng-envhealth/**` y, para desarrollo,
       `http://localhost:8081/**`. Sin ellas, Supabase ignora el `redirectTo` y
-      el enlace de recuperar contraseña manda a la Site URL.
+      el enlace de recuperar contraseña manda a la Site URL. **Pasó** (F5.6):
+      el enlace iba a `localhost:3000` y ninguna verificación lo vio.
 - [ ] **Variables del repositorio** (*Settings → Secrets and variables →
       Actions → Variables*): `EXPO_PUBLIC_SUPABASE_URL` y
       `EXPO_PUBLIC_SUPABASE_ANON_KEY` del proyecto nuevo, y **redesplegar**
@@ -171,9 +172,10 @@ En *Authentication*, y **antes** de dar el proyecto por bueno:
       comprueba el `redirect_to` de recuperar contraseña.
 
 - [ ] **SMTP propio: Resend** (*Authentication → Emails → SMTP Settings*).
-      **Configurado el 2026-11-15 (F5.6).** Sin él, recuperar contraseña solo
-      llega al equipo del proyecto, dos correos por hora para todos y a menudo
-      a spam. **Un proyecto nuevo de Supabase no lo hereda**: se rellena otra
+      **Pendiente** (F5.6: dos intentos sin que se aplicara; comprobar al
+      recargar que *Enable custom SMTP* sigue activado). Sin él, pocos correos
+      por hora para todo el proyecto, remitente «Supabase Auth» y riesgo de
+      spam. **Un proyecto nuevo de Supabase no lo hereda**: se rellena otra
       vez con una API key nueva.
       - **En Resend, primero el dominio** (*Domains → Add Domain*, región
         Ireland `eu-west-1`): sin dominio propio verificado, el remitente de
@@ -208,14 +210,15 @@ En *Authentication*, y **antes** de dar el proyecto por bueno:
 
       `{{ .RedirectTo }}` es el `redirectTo` que manda la app
       (`…/oveng-envhealth/restablecer`, o el de localhost en desarrollo), y
-      tiene que estar en *Redirect URLs*.
+      tiene que estar en *Redirect URLs*. Supabase solo aplica plantillas
+      propias con SMTP propio: va después de Resend.
 - [ ] **Comprobarlo de verdad:** pedir "¿Olvidaste tu contraseña?" para una
       cuenta real **que no sea del equipo**, recibir el correo (mirar spam y
       que el remitente sea OVENG), abrirlo **en otro dispositivo** y entrar
-      con la nueva. Comprobación sin bandeja: `resetPasswordForEmail` a una
-      cuenta con la dirección de prueba de Resend
-      (`delivered+…@resend.dev`) se **acepta**; con el SMTP integrado, que
-      solo entrega al equipo, no. Sale en *Logs* de Resend.
+      con la nueva. **Sin bandeja propia:** pedir la recuperación a un buzón
+      de mail.tm y leer el correo por su API —remitente, asunto, enlace y
+      cabeceras (`Feedback-ID … postmark` es el correo de Supabase)—. Que
+      Supabase **acepte** el envío no prueba por dónde sale (error de F5.6).
 
 ### Trunk-based en `main`
 

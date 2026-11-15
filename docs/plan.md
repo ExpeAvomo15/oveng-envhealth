@@ -334,36 +334,40 @@ funcionalidad nueva.
       Tarjetas y capturas en
       `docs/verificacion/f55/`.
 
-- [x] **F5.6 cierre de v1: correo fiable y veredicto** — **SMTP propio con
-      Resend** (dominio verificado, remitente `no-reply@` y nombre OVENG,
-      30 correos por hora en Supabase): el correo integrado solo entregaba al
-      equipo, dos por hora. La API key fue de Resend al dashboard sin pasar
-      por el repositorio ni el chat. **Recuperar contraseña entre
-      dispositivos:** `/restablecer` canjea también `?token_hash=` con
-      `verifyOtp`, así que pedirlo en el ordenador y abrirlo en el móvil
-      funciona, y los escáneres de correo no gastan el enlace; plantilla en
-      español en la checklist de Auth de @docs/01_ARQUITECTURA.md, que se
-      cambia **después** de desplegar. Registro sin cambios («Confirm email»
-      sigue OFF). **Repaso de la auditoría** en `docs/auditoria-v1.md`:
-      resueltos `verified`, topes de perfil, el correo y el perfil con sus
-      publicaciones; abiertos la red vacía, denunciar y moderar, red lenta sin
-      medir y tres menores; **nuevo:** sin política de privacidad ni forma de
-      borrar la cuenta. **Veredicto: todavía no es v1** —gente dentro
-      (F3), denunciar y moderar, y privacidad—; sin tag. Verificado: el envío
-      por Resend aceptado desde Supabase (dirección de prueba de Resend),
-      `verify:f43` con el `token_hash` falso rechazado de verdad (el válido se
-      prueba si la clave de servicio está en el shell) y `verify:all` con 23:
-      veintidós a la primera; `f14` leyó la publicación con imagen antes de
-      que acabara de subirse (esperaba 6 s fijos) y ahora espera a que exista.
-      **Queda del autor:** la plantilla tras el despliegue y la prueba en una
-      bandeja real, pedido en un dispositivo y abierto en otro.
+- [x] **F5.6 cierre de v1: correo y veredicto** — **Recuperar contraseña
+      funciona en producción, comprobado de punta a punta** con un buzón
+      externo real: se pide en la demo, llega en 5 s, `/restablecer` canjea el
+      enlace, se guarda la nueva y la antigua deja de entrar. Lo que lo rompía
+      era la **Site URL** en `localhost:3000` desde la reconstrucción
+      (corregida por el autor). **Resend no está activo** —el remitente sigue
+      siendo Supabase— y la plantilla tampoco; el código ya acepta
+      `?token_hash=` con `verifyOtp` (cualquier navegador o dispositivo), y la
+      configuración está en la checklist de @docs/01_ARQUITECTURA.md.
+      **Restos de prueba en producción:** la batería sin clave de servicio dejó
+      perfiles, iniciativas y publicaciones de prueba a la vista; `verify:all`
+      ya no arranca sin la clave (`--sin-clave` para saltarlo a sabiendas).
+      `verify:f14` espera a que exista la publicación con imagen en vez de 6 s
+      fijos. **Veredicto** en `docs/auditoria-v1.md`, con el listón del autor
+      (v1 = lista para F3 con 20–30 personas de confianza): un solo bloqueante,
+      **limpiar los restos con la clave** (5 min); moderación, privacidad,
+      borrar cuenta y revisión de páginas, obligatorios antes de desconocidos.
+      **Tag `v1.0`.** Verificado: el flujo de correo en producción,
+      `verify:f43` con `token_hash` falso rechazado por Supabase y
+      `verify:all` con 22 de 23 a la primera y `f14` en verde tras arreglarla.
 
 ## Backlog post-demo
 
 Todo lo que se dejó fuera **a propósito**, agrupado y sin repetir. Nada de esto
 es un olvido: cada línea dice por qué está aquí y no en el producto.
 
-### Privacidad: OBLIGATORIO antes de abrir a desconocidos (F5.6)
+### Antes de abrir a desconocidos: OBLIGATORIO (F5.6)
+
+- **Revisión al reclamar una página**: hoy es instantáneo y permite publicar
+  ofertas con el nombre de una empresa. `pending` en la política de INSERT de
+  `entity_admins` (migración) y una forma de aprobar.
+- **Correo con Resend y la plantilla con `token_hash`** (checklist de Auth).
+- **Base de pruebas separada** de la de producción: las verificaciones corren
+  contra la base que ve la gente.
 
 - **Política de privacidad y condiciones**, enlazadas en el registro: qué se
   guarda (correo, zona, mensajes, fotos), dónde (Supabase, Resend, Open-Meteo y
