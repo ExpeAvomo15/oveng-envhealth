@@ -115,7 +115,7 @@ function SendToChat({ post, onClose }: { post: FeedPost; onClose: () => void }) 
   if (loading) {
     return (
       <View style={styles.empty}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.icon} />
       </View>
     );
   }

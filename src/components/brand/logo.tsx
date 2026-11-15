@@ -20,7 +20,7 @@ export type LogoProps = {
  */
 const LOCKUP_RATIO = 1718 / 465;
 
-const INLINE_HEIGHT = 32;
+const INLINE_HEIGHT = 28;
 const FULL_HEIGHT = 64;
 const MARK_SIZE = 88;
 

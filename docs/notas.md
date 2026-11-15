@@ -40,15 +40,16 @@ El porqué de cada una, enlazado.
 
 ### Interfaz
 
-- Tokens semánticos y solo modo claro. Azul y amarillo no son color de texto: `warningText` y `danger` para eso. [F0.2] [F1.4]
-- Inter se importa por subrutas de peso, no desde el índice del paquete (10 → 5,4 MB). [F2.6]
+- **Sistema visual de Instagram en verde** (`docs/design/README.md`): la interfaz no decora —blanco, hairlines #DBDBDB, sin sombras salvo lo que flota, sin degradados—; fuente del sistema; iconos outline monocromos; radio 8. Los mockups pasan a históricos. [F5.3]
+- Tokens semánticos y solo modo claro. Gris secundario **#737373**, no #8E8E8E (3,3:1 no pasa AA); #8E8E8E solo para iconos. [F0.2] [F5.3]
+- Barra inferior **sin etiquetas** (sustituye F0.2c); el nombre accesible de cada pestaña es la garantía. [F5.3]
 - Todo control que no hace nada **avisa**: nada pulsable sin respuesta. [F1.6] [F2.6]
 - Una publicación se comparte por **`/publicacion/[id]`** (pública, en frío por el `404.html`) o **por mensaje** como mini-tarjeta. OG tags solo genéricas mientras no haya servidor. [F4.7]
 - El dato ambiental va **entre** publicaciones (tras la tercera), no encabezando el feed. [F2.5]
 - **Norte: "el Instagram de las causas y amantes del medioambiente"** (AGENTS.md); última auditoría en `docs/auditoria-v1.md`. [F5.0]
 - Mapa: chips bajo el buscador, pines que se tapan **se separan**, encuadre por límites del país, tarjeta plegable y atribución propia. [F5.0]
 - Ningún botón repite el nombre del central de la barra ("Crear publicación"). [F5.0]
-- **"Instagram en verde"**: de Instagram, patrones (listas a sangre, chat agrupado, perfil compacto); de OVENG, paleta, Inter y radios. Lo secundario es `tonal`; el verde, la acción principal. [F4.6b]
+- Lo secundario es el botón gris (`secondary` = `tonal`); el verde, la acción principal; el chip activo, negro. [F4.6b] [F5.3]
 
 ### Rutas y despliegue
 
@@ -111,6 +112,63 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 
 ---
 
+## 2026-11-15 — F5.3: el sistema visual de Instagram, en verde OVENG
+
+Encargo del autor: calcar el acabado de Instagram —blanco plano, hairlines,
+tipografía del sistema, iconos outline— con el verde OVENG en el papel del
+azul. **Solo presentación**: ni lógica, ni rutas, ni RLS, ni migraciones. La
+fuente de verdad visual es ahora `docs/design/README.md`; los mockups pasan a
+históricos.
+
+### Decisiones
+
+- **Gris secundario #737373, no #8E8E8E.** El encargo pedía #8E8E8E para
+  tiempos y metadatos, y da 3,3:1 sobre blanco: no pasa AA, que F5.0 dejó
+  cumplido. #737373 (4,7:1) es además el que usa hoy Instagram. #8E8E8E queda
+  para iconos, donde basta 3:1. El verde pasa en los dos sentidos (5,1:1); el
+  verde sobre #EFEFEF se queda en 4,46:1, así que ahí el texto va en #262626.
+- **Ionicons, no Lucide.** Ya estaba en el proyecto y tiene la pareja
+  outline/relleno de cada icono: añadir un set nuevo era una dependencia sin
+  ganancia.
+- **Fuera Inter y `expo-linear-gradient`.** La fuente del sistema no se
+  descarga; el único degradado de la interfaz (portada de ficha y destacado)
+  desaparece. Las dos dependencias, desinstaladas.
+- **Ojo con la pila de fuentes:** meter `'Noto Color Emoji'` en ella hacía que
+  dígitos y espacios se pintaran con la fuente de emoji ("2 7 MIN"). Fuera:
+  los emoji salen igual por la reserva del sistema.
+- **Barra inferior sin etiquetas**, como pidió el autor: sustituye la decisión
+  de F0.2c. Las pestañas conservan su nombre accesible, que es lo que miran
+  las verificaciones.
+- **El avatar sale de la cabecera de Inicio:** Instagram tiene ahí solo la
+  campana y los mensajes; el perfil es la quinta pestaña.
+- **Publicación con la anatomía de Instagram:** foto **cuadrada** (antes
+  16:10), acciones sin números, "X Me gusta" debajo, pie "nombre texto" y el
+  tiempo en 10 px. El bocadillo de "Enviar mensaje" sigue a la derecha de la
+  cabecera en vez de un "···": el "···" sin menú sería un control mudo, y el
+  bocadillo junto a cada autor es una función de F4.6 que se conserva.
+- **La cabecera enseña el nombre, no el @usuario.** Instagram pone el usuario;
+  aquí el nombre visible ayuda más en una comunidad que se conoce. El perfil sí
+  lleva el usuario arriba, sin arroba.
+- **Rejilla de tres columnas en el perfil.** Una publicación sin foto —que en
+  Instagram no existe— se pinta como su texto sobre el gris suave, para que la
+  rejilla no tenga huecos.
+- **Emoji de procedencia (🛰️ 📡 📋), conservados a propósito.** El encargo
+  quita los emoji como iconos de interfaz, y se quitaron (📍, 🌿, 🌱, ↗); pero
+  estos son una regla de marca de 08_DATOS_EN_VIVO.md y los comprueban varias
+  verificaciones. Cambiarlos es decisión del autor, no de una pasada visual.
+- **Sin modo oscuro**: no existía, así que no se construye (backlog, con sus
+  valores).
+
+### Lo que no se pudo cerrar
+
+- **Comparativa lado a lado con Instagram:** no se capturó Instagram. Sacar
+  pantallas de Instagram exige una cuenta y automatizar su web, que sus
+  condiciones prohíben. Las capturas de OVENG están en
+  `docs/verificacion/f53/despues/`; la comparación con el móvil del autor
+  queda como comprobación manual.
+- Las capturas sin interfaz usan DejaVu Sans (es lo que hay en el entorno),
+  más ancha que la fuente de un móvil: en un teléfono el texto ocupa menos.
+
 ## 2026-11-08 — F5.2: iniciativas como eventos concretos
 
 Encargo del autor: una iniciativa es una **acción práctica con día, hora y
@@ -147,40 +205,3 @@ migraciones** (AGENTS.md).
 - **Verificar sin base, simulando**: `verify:f52` intercepta en el navegador
   las tablas nuevas y comprueba interfaz y lógica; lo que solo la base puede
   decir está en `docs/DIA_DE_MIGRACIONES.md`.
-
-## 2026-11-08 — F5.1: perfil a nivel Instagram e iniciativas de la comunidad
-
-### Por qué no se podía poner foto ni bio
-
-**Causa.** `handlePickAvatar` ponía "Subiendo…" **antes** de abrir la galería.
-En web, `expo-image-picker` solo se entera de que la galería se cerró sin elegir
-si el navegador emite `cancel`, y los navegadores integrados (WhatsApp,
-Instagram) y los iOS antiguos no lo emiten: la promesa no se resolvía nunca, el
-botón se quedaba en "Subiendo…" y, como Guardar espera a la subida, **tampoco se
-podía guardar la bio**. La única cuenta real del proyecto nuevo no tenía ni bio,
-ni avatar, ni un solo archivo en Storage. Storage estaba bien (buckets de la 002
-correctos, la subida funcionaba en Chromium).
-
-**Remedio.** La galería se abre sin marcar nada; "Subiendo…" solo durante la
-subida. `verify:f51` lo prueba y, pasado contra la demo publicada con el código
-viejo, **falla** en ese punto: la prueba caza el fallo.
-
-### Decisiones
-
-- **Tocar el avatar lo cambia**, en el perfil propio y en la edición (con su
-  insignia de cámara, o un "+" si no hay foto). La foto se **recorta cuadrada**
-  al centro: en web la galería no recorta.
-- **Bio de 150, como Instagram**, con contador siempre visible. La `010` (aún
-  sin aplicar) baja de 160 a 150 a juego.
-- **Iniciativas: solo eso.** Lugares y empresas siguen curados, y lo impone la
-  política, no la app. Tres al día, sin enlaces, sin verificar.
-- **Quien la crea la administra, y no se reclama.** Con el claim abierto de
-  F4.4, cualquiera podría quedarse con una iniciativa ajena. Tampoco puede
-  dejar de administrarla: se quedaría huérfana sin que nadie pudiera
-  reclamarla.
-- **"Quiero participar" es un chat, no una lista.** Abre (o reutiliza) la
-  conversación con quien la administra desde hace más tiempo, con el mensaje
-  **precargado y sin enviar**. Sin administradora no se enseña.
-- **Sin la `011`, la app no ofrece crear** (comprueba la columna una vez). Se
-  probó la cadena 001→011 en PGlite (Postgres en memoria, solo en el
-  scratchpad) con 20 casos de RLS antes de entregarla.

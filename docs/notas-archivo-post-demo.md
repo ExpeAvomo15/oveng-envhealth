@@ -679,3 +679,42 @@ y su estado es `docs/auditoria-v1.md`; aquí solo las decisiones.
 - **Ningún botón se llama igual que el central de la barra.** "Crear
   publicación" en el feed vacío chocaba con él: confunde al lector de pantalla
   y tumbaba `verify:ui` y `verify:f14` con la base vacía.
+
+---
+
+## 2026-11-08 — F5.1: perfil a nivel Instagram e iniciativas de la comunidad
+
+### Por qué no se podía poner foto ni bio
+
+**Causa.** `handlePickAvatar` ponía "Subiendo…" **antes** de abrir la galería.
+En web, `expo-image-picker` solo se entera de que la galería se cerró sin elegir
+si el navegador emite `cancel`, y los navegadores integrados (WhatsApp,
+Instagram) y los iOS antiguos no lo emiten: la promesa no se resolvía nunca, el
+botón se quedaba en "Subiendo…" y, como Guardar espera a la subida, **tampoco se
+podía guardar la bio**. La única cuenta real del proyecto nuevo no tenía ni bio,
+ni avatar, ni un solo archivo en Storage. Storage estaba bien (buckets de la 002
+correctos, la subida funcionaba en Chromium).
+
+**Remedio.** La galería se abre sin marcar nada; "Subiendo…" solo durante la
+subida. `verify:f51` lo prueba y, pasado contra la demo publicada con el código
+viejo, **falla** en ese punto: la prueba caza el fallo.
+
+### Decisiones
+
+- **Tocar el avatar lo cambia**, en el perfil propio y en la edición (con su
+  insignia de cámara, o un "+" si no hay foto). La foto se **recorta cuadrada**
+  al centro: en web la galería no recorta.
+- **Bio de 150, como Instagram**, con contador siempre visible. La `010` (aún
+  sin aplicar) baja de 160 a 150 a juego.
+- **Iniciativas: solo eso.** Lugares y empresas siguen curados, y lo impone la
+  política, no la app. Tres al día, sin enlaces, sin verificar.
+- **Quien la crea la administra, y no se reclama.** Con el claim abierto de
+  F4.4, cualquiera podría quedarse con una iniciativa ajena. Tampoco puede
+  dejar de administrarla: se quedaría huérfana sin que nadie pudiera
+  reclamarla.
+- **"Quiero participar" es un chat, no una lista.** Abre (o reutiliza) la
+  conversación con quien la administra desde hace más tiempo, con el mensaje
+  **precargado y sin enviar**. Sin administradora no se enseña.
+- **Sin la `011`, la app no ofrece crear** (comprueba la columna una vez). Se
+  probó la cadena 001→011 en PGlite (Postgres en memoria, solo en el
+  scratchpad) con 20 casos de RLS antes de entregarla.

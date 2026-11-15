@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   },
   marker: {
     position: 'absolute',
-    ...shadows.card,
+    ...shadows.floating,
   },
   attribution: {
     position: 'absolute',

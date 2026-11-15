@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Logo } from '@/components/brand/logo';
-import { Avatar, Text } from '@/components/ui';
+import { Text } from '@/components/ui';
 import { colors, screenPadding, spacing } from '@/theme';
 
 import { useAuth } from '@/hooks/use-auth';
@@ -13,15 +13,16 @@ import { inboxLabel } from '@/lib/messages';
 import { bellLabel } from '@/lib/notifications';
 
 /**
- * Cabecera de Inicio: marca a la izquierda; mensajes, notificaciones y cuenta a
- * la derecha. Dos iconos, dos mundos, como en Instagram: el bocadillo es lo que
- * te escriben, la campana lo que hacen con lo tuyo (F4.7).
+ * Cabecera de Inicio, la de Instagram (F5.3): blanca, hairline debajo, la marca
+ * a la izquierda y dos iconos outline a la derecha —la campana, lo que hacen
+ * con lo tuyo; el bocadillo, lo que te escriben (F4.7)— con su número en verde.
+ * El avatar ya no está aquí: el perfil es la quinta pestaña, como en Instagram.
+ * Sin cuenta, "Entrar" en verde, como un enlace de acción.
  */
 export function HomeHeader() {
   const router = useRouter();
-  const { profile, user, session } = useAuth();
+  const { session } = useAuth();
 
-  const name = profile?.display_name ?? profile?.username ?? user?.email ?? 'Tu cuenta';
   const inbox = useInboxCounts();
   const pending = inbox.unread + inbox.requests;
   const unreadNotifications = useUnreadNotifications();
@@ -31,6 +32,22 @@ export function HomeHeader() {
       <Logo variant="inline" />
 
       <View style={styles.actions}>
+        {/* Notificaciones (F4.7): seguidores, "me gusta", comentarios y envíos. */}
+        <Pressable
+          onPress={() => router.push(session === null ? '/welcome' : '/notificaciones')}
+          accessibilityRole="button"
+          accessibilityLabel={bellLabel(unreadNotifications)}
+          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+          <Ionicons name="notifications-outline" size={26} color={colors.iconPrimary} />
+          {unreadNotifications > 0 ? (
+            <View style={styles.badge}>
+              <Text variant="micro" color="textInverse">
+                {unreadNotifications > 9 ? '9+' : unreadNotifications}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+
         {/*
           Mensajes (F4.6). El número suma lo sin leer y las
           solicitudes nuevas; el nombre accesible dice cuánto es cada cosa.
@@ -41,27 +58,11 @@ export function HomeHeader() {
           accessibilityRole="button"
           accessibilityLabel={inboxLabel(inbox)}
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Ionicons name="chatbubble-ellipses-outline" size={24} color={colors.text} />
+          <Ionicons name="chatbubble-ellipses-outline" size={26} color={colors.iconPrimary} />
           {pending > 0 ? (
             <View style={styles.badge}>
               <Text variant="micro" color="textInverse">
                 {pending > 9 ? '9+' : pending}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-
-        {/* Notificaciones (F4.7): seguidores, "me gusta", comentarios y envíos. */}
-        <Pressable
-          onPress={() => router.push(session === null ? '/welcome' : '/notificaciones')}
-          accessibilityRole="button"
-          accessibilityLabel={bellLabel(unreadNotifications)}
-          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Ionicons name="notifications-outline" size={24} color={colors.text} />
-          {unreadNotifications > 0 ? (
-            <View style={styles.badge}>
-              <Text variant="micro" color="textInverse">
-                {unreadNotifications > 9 ? '9+' : unreadNotifications}
               </Text>
             </View>
           ) : null}
@@ -78,19 +79,11 @@ export function HomeHeader() {
             accessibilityRole="button"
             accessibilityLabel="Iniciar sesión o crear cuenta"
             style={({ pressed }) => [styles.signIn, pressed && styles.pressed]}>
-            <Text variant="label" color="accent">
+            <Text variant="bodyStrong" color="accent">
               Entrar
             </Text>
           </Pressable>
-        ) : (
-          <Pressable
-            onPress={() => router.navigate('/perfil')}
-            accessibilityRole="button"
-            accessibilityLabel={`Tu perfil: ${name}`}
-            style={({ pressed }) => pressed && styles.pressed}>
-            <Avatar name={name} uri={profile?.avatar_url} size="sm" />
-          </Pressable>
-        )}
+        ) : null}
       </View>
     </View>
   );
@@ -102,15 +95,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: screenPadding,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 56,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
     borderBottomColor: colors.border,
     backgroundColor: colors.surface,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.xl - spacing.xs,
   },
   iconButton: {
     padding: spacing.xs,
@@ -130,11 +124,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
   },
   signIn: {
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.accent,
   },
   pressed: {
     opacity: 0.6,

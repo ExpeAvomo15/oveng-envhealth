@@ -114,7 +114,7 @@ export default function GreenTourismScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver"
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <Ionicons name="chevron-back" size={28} color={colors.iconPrimary} />
         </Pressable>
         <Text variant="label" color="accent">
           Turismo Verde
@@ -123,11 +123,11 @@ export default function GreenTourismScreen() {
 
       <View style={styles.header}>
         <Text variant="title" accessibilityRole="header">
-          🌿 ¿Dónde quieres disfrutar de la naturaleza?
+          ¿Dónde quieres disfrutar de la naturaleza?
         </Text>
 
         <View style={styles.searchBar}>
-          <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+          <Ionicons name="search-outline" size={18} color={colors.icon} />
           <TextInput
             value={term}
             onChangeText={setTerm}
@@ -148,7 +148,7 @@ export default function GreenTourismScreen() {
           <View style={styles.results}>
             {search.status === 'loading' || search.status === 'idle' ? (
               <View style={styles.row}>
-                <ActivityIndicator size="small" color={colors.accent} />
+                <ActivityIndicator size="small" color={colors.icon} />
                 <Text variant="caption" color="textSecondary">
                   Buscando…
                 </Text>
@@ -191,7 +191,8 @@ export default function GreenTourismScreen() {
 
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Elegir zona">
           <Chip
-            label={locating ? 'Buscándote…' : '📍 Cerca de mí'}
+            label={locating ? 'Buscándote…' : 'Cerca de mí'}
+            icon="navigate-outline"
             selected={origin?.label === 'tu ubicación'}
             onPress={nearMe}
           />
@@ -214,7 +215,7 @@ export default function GreenTourismScreen() {
           No hemos podido cargar los rincones verdes. Prueba otra vez en un rato.
         </Text>
       ) : places === null ? (
-        <ActivityIndicator color={colors.accent} style={styles.loading} />
+        <ActivityIndicator color={colors.icon} style={styles.loading} />
       ) : !origin || !ranked ? (
         // Sin punto elegido: todos, por nombre, sin distancia.
         <View style={styles.list}>
@@ -241,7 +242,7 @@ export default function GreenTourismScreen() {
         <View style={styles.list}>
           <View style={styles.empty}>
             <Text variant="title" style={styles.centered}>
-              Aún no tenemos rincones verdes en {origin.label} 🌱
+              Aún no tenemos rincones verdes en {origin.label}
             </Text>
             <Text variant="body" color="textSecondary" style={styles.centered}>
               Los lugares de OVENG los elige y revisa la comunidad, uno a uno. Todavía no hay ninguno a
@@ -265,15 +266,26 @@ export default function GreenTourismScreen() {
   );
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function Chip({
+  label,
+  selected,
+  onPress,
+  icon,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: 'navigate-outline';
+}) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      accessibilityLabel={label.replace('📍 ', '')}
+      accessibilityLabel={label}
       style={[styles.chip, selected && styles.chipSelected]}>
-      <Text variant="label" color={selected ? 'textInverse' : 'textSecondary'}>
+      {icon ? <Ionicons name={icon} size={14} color={selected ? colors.textInverse : colors.iconPrimary} /> : null}
+      <Text variant="bodyStrong" color={selected ? 'textInverse' : 'text'}>
         {label}
       </Text>
     </Pressable>
@@ -353,17 +365,18 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
+  // Los chips de Buscar (F5.3): gris suave; el elegido, negro.
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 32,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceMuted,
   },
   chipSelected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.text,
   },
   loading: {
     padding: spacing.xl,
@@ -381,14 +394,13 @@ const styles = StyleSheet.create({
   propose: {
     gap: spacing.xs,
     padding: spacing.lg,
-    borderRadius: radius.lg,
+    borderRadius: radius.sm,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
   },
   proposeHighlighted: {
-    backgroundColor: colors.accentTint,
-    borderColor: colors.accentTint,
+    borderColor: colors.text,
   },
   proposeButton: {
     alignSelf: 'flex-start',

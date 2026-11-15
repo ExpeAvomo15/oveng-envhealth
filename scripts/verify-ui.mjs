@@ -218,7 +218,8 @@ try {
   // ve contenido. El selector se busca por rol y nombre porque "Siguiendo"
   // también es la etiqueta de un contador en Perfil.
   await expectRole('tab', 'Para ti', 'Inicio monta con su selector de feed');
-  await expectVisible('Inicio', 'la barra de navegación está presente');
+  // F5.3: la barra no lleva etiquetas visibles; cada pestaña tiene su nombre accesible.
+  await expectRole('tab', 'Inicio', 'la barra de navegación está presente');
   await shot('03-inicio');
 
   // Ojo: "Cerrar sesión" NO vale como marcador de Perfil — desde F0.2c vive

@@ -27,7 +27,7 @@ export default function EditProfileScreen() {
     return (
       <Screen background="surface">
         <View style={styles.centeredFill} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.icon} />
           <Text variant="body" color="textSecondary">
             Cargando tu perfil…
           </Text>

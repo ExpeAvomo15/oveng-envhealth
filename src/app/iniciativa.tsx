@@ -73,7 +73,7 @@ export default function InitiativeScreen() {
     return (
       <Screen background="surface">
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.icon} />
         </View>
       </Screen>
     );
@@ -238,7 +238,7 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
           </Text>
           {zone ? (
             <View style={styles.zone}>
-              <Ionicons name="location" size={18} color={colors.accent} />
+              <Ionicons name="location" size={18} color={colors.iconPrimary} />
               <View style={styles.flex}>
                 <Text variant="bodyStrong">{zone.name}</Text>
                 {zone.detail ? (
@@ -258,7 +258,7 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
                 placeholder="Bata, Málaga, Duala…"
                 hint="Así aparecerá en el mapa. En «¿Qué haréis?» puedes decir el punto exacto de encuentro."
               />
-              {places.status === 'loading' ? <ActivityIndicator color={colors.accent} /> : null}
+              {places.status === 'loading' ? <ActivityIndicator color={colors.icon} /> : null}
               {places.status === 'error' ? (
                 <Callout tone="error">No se ha podido buscar el lugar. Prueba otra vez.</Callout>
               ) : null}
@@ -407,7 +407,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   placeRow: {
     flexDirection: 'row',

@@ -71,7 +71,7 @@ export function MapSearchResults({ entities, places, onPickEntity, onPickPlace }
 
         {places.status === 'loading' ? (
           <View style={styles.status} accessibilityLabel="Buscando lugares">
-            <ActivityIndicator size="small" color={colors.accent} />
+            <ActivityIndicator size="small" color={colors.icon} />
             <Text variant="caption" color="textSecondary">
               Buscando lugares…
             </Text>
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    ...shadows.card,
+    ...shadows.floating,
   },
   section: {
     gap: 2,

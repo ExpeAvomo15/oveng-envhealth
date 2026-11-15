@@ -2,7 +2,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
 import type { ProfileCounts as Counts } from '@/lib/profiles';
-import { spacing } from '@/theme';
 
 /**
  * Publicaciones · Seguidores · Siguiendo, con los números reales de la base.
@@ -30,8 +29,8 @@ function Column({
 }) {
   return (
     <View style={styles.column} accessibilityLabel={`${value} ${label}`}>
-      <Text variant="subtitle">{loading ? '—' : String(value)}</Text>
-      <Text variant="label" color="textSecondary" numberOfLines={1}>
+      <Text variant="title">{loading ? '—' : String(value)}</Text>
+      <Text variant="caption" color="textSecondary" numberOfLines={1}>
         {label}
       </Text>
     </View>
@@ -47,6 +46,6 @@ const styles = StyleSheet.create({
   column: {
     flex: 1,
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 2,
   },
 });

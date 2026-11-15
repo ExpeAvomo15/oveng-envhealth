@@ -58,7 +58,7 @@ export default function MessagesScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver"
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
+          <Ionicons name="chevron-back" size={28} color={colors.iconPrimary} />
         </Pressable>
         <Text variant="title" accessibilityRole="header">
           Mensajes
@@ -76,7 +76,7 @@ export default function MessagesScreen() {
 
       <ScrollView contentContainerStyle={styles.list}>
         {loading ? (
-          <ActivityIndicator color={colors.accent} style={styles.loader} />
+          <ActivityIndicator color={colors.icon} style={styles.loader} />
         ) : error ? (
           <View style={styles.inset}>
             <Callout tone="error">No hemos podido cargar tus mensajes. Inténtalo de nuevo en un momento.</Callout>
@@ -323,7 +323,8 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
   },
   centered: {
     textAlign: 'center',

@@ -49,7 +49,7 @@ export default function JobScreen() {
     return (
       <Screen scroll={false}>
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.icon} />
         </View>
       </Screen>
     );
@@ -82,7 +82,7 @@ export default function JobScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver"
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <Ionicons name="chevron-back" size={28} color={colors.iconPrimary} />
         </Pressable>
         <Text variant="subtitle">Oferta de empleo</Text>
       </View>

@@ -258,7 +258,8 @@ try {
     }
   };
 
-  await expectVisible(`@${alice.username}`, 'la cabecera muestra el @username');
+  // F5.3: el usuario va arriba sin arroba, como en Instagram.
+  await expectVisible(alice.username, 'la cabecera muestra el username');
   await expectVisible('Se unió en', 'muestra la fecha de alta');
   // Por nombre accesible y no por texto: "Publicaciones" con `exact: false` casa
   // también con el pie "No hay más publicaciones." del feed que queda debajo en
@@ -359,7 +360,7 @@ try {
   await page.goto(`${origin}/user/${bob.username}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2500);
 
-  await expectVisible(`@${bob.username}`, 'carga el perfil de la otra cuenta');
+  await expectVisible(bob.username, 'carga el perfil de la otra cuenta');
   await expectVisible('Seguir', 'ofrece el botón Seguir');
   await shot('15-perfil-publico');
 

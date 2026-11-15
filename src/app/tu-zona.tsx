@@ -95,7 +95,7 @@ export default function ZoneScreen() {
       <Screen background="surface">
         <View style={styles.centered}>
           {state === 'loading' ? (
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.icon} />
           ) : (
             <>
               <Callout tone="info">Elegir tu zona todavía no está disponible. Vuelve pronto.</Callout>
@@ -127,7 +127,7 @@ export default function ZoneScreen() {
       <View style={styles.form}>
         {shown ? (
           <View style={styles.zone}>
-            <Ionicons name="location" size={18} color={colors.accent} />
+            <Ionicons name="location" size={18} color={colors.iconPrimary} />
             <View style={styles.flex}>
               <Text variant="bodyStrong">{shown.name}</Text>
               {shown.detail ? (
@@ -155,7 +155,7 @@ export default function ZoneScreen() {
               placeholder="Bata, Malabo, Málaga…"
               autoFocus={!first}
             />
-            {places.status === 'loading' ? <ActivityIndicator color={colors.accent} /> : null}
+            {places.status === 'loading' ? <ActivityIndicator color={colors.icon} /> : null}
             {places.status === 'done' && places.places.length === 0 ? (
               <Text variant="caption" color="textSecondary">
                 No encontramos ese lugar.
@@ -237,7 +237,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   flex: { flex: 1 },

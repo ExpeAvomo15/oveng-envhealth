@@ -10,7 +10,7 @@ import { explainerForMetric } from '@/lib/explainers';
 import { formatReading, metricLabel } from '@/lib/metrics';
 import { LOCATION_PRIVACY_NOTE } from '@/lib/geolocation';
 import { MY_LOCATION, zones, type ZoneData, type ZoneId } from '@/lib/zones';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 export type ZoneDataCardProps = {
   data: ZoneData;
@@ -56,7 +56,7 @@ export function ZoneDataCard({
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.icon}>
-          <Ionicons name="leaf" size={18} color={colors.accent} />
+          <Ionicons name="leaf-outline" size={18} color={colors.iconPrimary} />
         </View>
 
         <Pressable
@@ -74,7 +74,7 @@ export function ZoneDataCard({
             <Text variant="bodyStrong" numberOfLines={1}>
               {locating ? 'Buscando tu ubicación…' : zone.name}
             </Text>
-            <Ionicons name="chevron-down" size={14} color={colors.textSecondary} />
+            <Ionicons name="chevron-down" size={14} color={colors.iconPrimary} />
           </View>
         </Pressable>
 
@@ -83,7 +83,7 @@ export function ZoneDataCard({
           accessibilityRole="button"
           accessibilityLabel="Opciones de la zona"
           style={({ pressed }) => [styles.menu, pressed && styles.pressed]}>
-          <Ionicons name="ellipsis-vertical" size={18} color={colors.textSecondary} />
+          <Ionicons name="ellipsis-horizontal" size={20} color={colors.iconPrimary} />
         </Pressable>
       </View>
 
@@ -292,14 +292,15 @@ function AirReading({
 }
 
 const styles = StyleSheet.create({
+  // F5.3: un módulo a sangre, blanco, con hairline arriba y abajo.
   card: {
     gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: colors.border,
-    ...shadows.card,
   },
   header: {
     flexDirection: 'row',
@@ -310,7 +311,8 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -330,9 +332,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentTint,
   },
   readingMain: {
     flex: 1,
@@ -360,8 +359,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
     padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   backdrop: {
     flex: 1,

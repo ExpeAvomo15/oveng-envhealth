@@ -37,7 +37,7 @@ import {
 } from '@/lib/geolocation';
 import type { EntityMetric, EnvironmentalCategoryName } from '@/lib/database.types';
 import { getMetricByEntity, searchEntities, type EntityResult } from '@/lib/entities';
-import { colors, noWebFocusRing, radius, shadows, spacing, typography } from '@/theme';
+import { colors, noWebFocusRing, radius, spacing, typography } from '@/theme';
 
 const openUrl = (url: string) => void Linking.openURL(url);
 
@@ -347,7 +347,7 @@ export default function MapScreen() {
       <View style={styles.map}>
         {loaded === null && error === null ? (
           <View style={styles.centered}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.icon} />
           </View>
         ) : focused ? (
           <EnvironmentalMap
@@ -562,7 +562,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    ...shadows.card,
   },
   collapse: {
     position: 'absolute',

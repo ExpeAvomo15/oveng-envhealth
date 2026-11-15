@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { colors, radius, shadows, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 export type CardProps = {
   children: ReactNode;
@@ -13,7 +13,10 @@ export type CardProps = {
   accessibilityLabel?: string;
 };
 
-/** Superficie elevada con el radio característico del producto (16px). */
+/**
+ * Bloque con hairline (F5.3): sin sombra, blanco sobre blanco, separado por su
+ * borde de 1 px. Va a sangre en el feed —`flush`— y con radio de 8 en una ficha.
+ */
 export function Card({ children, onPress, padded = true, style, accessibilityLabel }: CardProps) {
   const cardStyle = [styles.card, padded && styles.padded, style];
 
@@ -35,16 +38,15 @@ export function Card({ children, onPress, padded = true, style, accessibilityLab
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.sm,
+    borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
-    ...shadows.card,
   },
   padded: {
     padding: spacing.lg,
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   },
 });

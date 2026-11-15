@@ -52,7 +52,7 @@ export function ProfileHeader({
             accessibilityRole="button"
             accessibilityLabel="Cambiar la foto de perfil"
             style={({ pressed }) => pressed && styles.pressed}>
-            <Avatar name={name} uri={profile.avatar_url} size="lg" />
+            <Avatar name={name} uri={profile.avatar_url} size="profile" />
             {/* Sin foto, el "+" dice que aquí se pone una, como en Instagram. */}
             {profile.avatar_url ? null : (
               <View style={styles.addBadge}>
@@ -61,22 +61,19 @@ export function ProfileHeader({
             )}
           </Pressable>
         ) : (
-          <Avatar name={name} uri={profile.avatar_url} size="lg" />
+          <Avatar name={name} uri={profile.avatar_url} size="profile" />
         )}
         <ProfileCounts counts={counts} loading={countsLoading} />
       </View>
 
       <View style={styles.identity}>
         <View style={styles.nameRow}>
-          <Text variant="bodyStrong" numberOfLines={1} style={styles.name}>
+          <Text variant="subtitle" numberOfLines={1} style={styles.name}>
             {name}
           </Text>
           {profile.verified ? (
             <View style={styles.verified} accessibilityLabel="Verificado">
               <Ionicons name="checkmark-circle" size={16} color={colors.accent} />
-              <Text variant="micro" color="accent">
-                Verificado
-              </Text>
             </View>
           ) : null}
         </View>
@@ -132,8 +129,8 @@ export function ProfileTopBar({
   return (
     <View style={styles.bar}>
       {left}
-      <Text variant="subtitle" numberOfLines={1} accessibilityRole="header" style={styles.barTitle}>
-        @{username}
+      <Text variant="display" numberOfLines={1} accessibilityRole="header" style={styles.barTitle}>
+        {username}
       </Text>
       {right}
     </View>
@@ -161,7 +158,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 56,
+    minHeight: 48,
     paddingHorizontal: screenPadding,
     backgroundColor: colors.surface,
   },
@@ -170,17 +167,18 @@ const styles = StyleSheet.create({
   },
   body: {
     paddingHorizontal: screenPadding,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     gap: spacing.md,
     backgroundColor: colors.surface,
   },
+  // F5.3: avatar de 86 a la izquierda y las tres cifras en fila, como Instagram.
   top: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.xl,
   },
   identity: {
-    gap: spacing.xs,
+    gap: 2,
   },
   nameRow: {
     flexDirection: 'row',

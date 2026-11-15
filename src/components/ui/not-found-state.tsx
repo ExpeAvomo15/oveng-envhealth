@@ -28,7 +28,7 @@ export function NotFoundState({ title, detail, icon = 'compass-outline' }: NotFo
   return (
     <View style={styles.wrap}>
       <View style={styles.icon}>
-        <Ionicons name={icon} size={36} color={colors.accent} />
+        <Ionicons name={icon} size={36} color={colors.iconPrimary} />
       </View>
       <Text variant="title" style={styles.centered} accessibilityRole="header">
         {title}
@@ -60,7 +60,8 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,

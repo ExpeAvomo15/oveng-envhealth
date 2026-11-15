@@ -24,7 +24,6 @@ export { radius, type RadiusToken } from './radius';
 export { shadows, type ShadowToken } from './shadows';
 export { maxContentWidth, screenPadding, spacing, type SpacingToken } from './spacing';
 export {
-  interFontFamily,
   monoFontFamily,
   systemFontFamily,
   typography,

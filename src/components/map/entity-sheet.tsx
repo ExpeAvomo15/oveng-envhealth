@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    ...shadows.card,
+    ...shadows.floating,
   },
   main: {
     flex: 1,

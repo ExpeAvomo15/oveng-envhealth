@@ -117,7 +117,7 @@ export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk }: 
       {/* --- Cuándo --- */}
       <View style={styles.row}>
         <View style={styles.icon}>
-          <Ionicons name="calendar-outline" size={20} color={colors.accent} />
+          <Ionicons name="calendar-outline" size={20} color={colors.iconPrimary} />
         </View>
         <View style={styles.flex}>
           <Text variant="bodyStrong">
@@ -154,9 +154,12 @@ export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk }: 
               accessibilityRole="link"
               accessibilityLabel={`Cómo llegar a ${entity.name}. Abre Google Maps, fuera de OVENG`}
               style={({ pressed }) => [styles.directions, pressed && styles.pressed]}>
-              <Text variant="captionStrong" color="textInverse">
-                📍 Cómo llegar ↗
+              <Ionicons name="navigate-outline" size={16} color={colors.textInverse} />
+              <Text variant="bodyStrong" color="textInverse">
+                Cómo llegar
               </Text>
+              {/* Sale de OVENG: el icono de enlace externo lo dice sin emoji. */}
+              <Ionicons name="open-outline" size={14} color={colors.textInverse} />
             </Pressable>
           </View>
         </View>
@@ -246,7 +249,8 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.md,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -258,9 +262,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   directions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 32,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.full,
+    borderRadius: radius.sm,
     backgroundColor: colors.accent,
   },
   pressed: {

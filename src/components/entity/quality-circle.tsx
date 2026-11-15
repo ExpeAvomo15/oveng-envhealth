@@ -55,7 +55,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: 4,
     borderColor: colors.accent,
-    backgroundColor: colors.accentTint,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -10,7 +10,7 @@ import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
 import { likePost, unlikePost, type FeedPost } from '@/lib/feed';
 import { relativeTime } from '@/lib/time';
-import { colors, radius, screenPadding, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { PostText } from './post-text';
 import { ShareSheet } from './share-sheet';
@@ -104,56 +104,65 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
     }
   }
 
+  const hasImage = Boolean(post.imageUrl);
+  const caption = (
+    <PostText
+      content={post.content}
+      collapsed={flush && Boolean(onPressBody)}
+      // Con foto, el texto es su pie: "usuario texto". Sin foto, el texto es
+      // la publicación y va solo, arriba.
+      author={hasImage ? authorName : undefined}
+    />
+  );
+
+  /**
+   * F5.3, la anatomía de una publicación de Instagram: cabecera (avatar 32,
+   * nombre semibold, lugar debajo), foto a todo el ancho, fila de acciones
+   * outline, "X Me gusta", pie "usuario texto", "Ver los N comentarios" y el
+   * tiempo. Sin tarjeta, sin radio, sin sombra.
+   */
   return (
     <View style={flush ? styles.flush : styles.card}>
       <View style={[styles.headerRow, flush && styles.inset]}>
-        <Pressable
-          onPress={() => router.push(`/user/${post.author.username}`)}
-          accessibilityRole="link"
-          accessibilityLabel={`Perfil de ${authorName}`}
-          style={({ pressed }) => [styles.author, pressed && styles.pressed]}>
-          <Avatar name={authorName} uri={post.author.avatar_url} size="md" />
-
-          <View style={styles.authorText}>
-            <View style={styles.nameRow}>
-              <Text variant="bodyStrong" numberOfLines={1}>
-                {authorName}
-              </Text>
-              {post.author.verified ? (
-                <Ionicons
-                  name="checkmark-circle"
-                  size={16}
-                  color={colors.accent}
-                  accessibilityLabel="Cuenta verificada"
-                />
-              ) : null}
-            </View>
-
-            <Text variant="caption" color="textSecondary" numberOfLines={1}>
-              @{post.author.username} · {relativeTime(post.createdAt)}
+        <View style={styles.author}>
+          <Pressable
+            onPress={() => router.push(`/user/${post.author.username}`)}
+            accessibilityRole="link"
+            accessibilityLabel={`Perfil de ${authorName}`}
+            style={({ pressed }) => [styles.authorLink, pressed && styles.pressed]}>
+            <Avatar name={authorName} uri={post.author.avatar_url} size="sm" />
+            <Text variant="subtitle" numberOfLines={1} style={styles.authorName}>
+              {authorName}
             </Text>
-          </View>
-        </Pressable>
-        {/* Hablar con quien publica, sin pasar por su perfil (F4.6). */}
-        <ChatButton personId={post.author.id} personName={authorName} size={34} />
-      </View>
+            {post.author.verified ? (
+              <Ionicons
+                name="checkmark-circle"
+                size={14}
+                color={colors.accent}
+                accessibilityLabel="Cuenta verificada"
+              />
+            ) : null}
+          </Pressable>
 
-      {/*
-        Lugar de Turismo Verde etiquetado (F4.4): una línea con su pin que lleva
-        a su perfil. Pulsable propio, hermano del autor y del cuerpo.
-      */}
-      {post.place ? (
-        <Pressable
-          onPress={() => router.push(`/entidad/${post.place!.slug}`)}
-          accessibilityRole="link"
-          accessibilityLabel={`En ${post.place.name}. Ver el lugar`}
-          style={({ pressed }) => [styles.place, flush && styles.inset, pressed && styles.pressed]}>
-          <Ionicons name="location" size={14} color={colors.accent} />
-          <Text variant="caption" color="accent" numberOfLines={1} style={styles.placeName}>
-            {post.place.name}
-          </Text>
-        </Pressable>
-      ) : null}
+          {/*
+            Lugar de Turismo Verde etiquetado (F4.4), bajo el nombre como la
+            ubicación en Instagram. Pulsable propio, hermano del autor.
+          */}
+          {post.place ? (
+            <Pressable
+              onPress={() => router.push(`/entidad/${post.place!.slug}`)}
+              accessibilityRole="link"
+              accessibilityLabel={`En ${post.place.name}. Ver el lugar`}
+              style={({ pressed }) => [styles.place, pressed && styles.pressed]}>
+              <Text variant="caption" numberOfLines={1}>
+                {post.place.name}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {/* Hablar con quien publica, sin pasar por su perfil (F4.6). */}
+        <ChatButton personId={post.author.id} personName={authorName} size={32} />
+      </View>
 
       <Pressable
         onPress={onPressBody}
@@ -161,61 +170,73 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
         accessibilityRole={onPressBody ? 'link' : undefined}
         accessibilityLabel={onPressBody ? 'Ver la publicación' : undefined}
         style={styles.body}>
-        <View style={flush && styles.inset}>
-          <PostText content={post.content} collapsed={flush && Boolean(onPressBody)} />
-        </View>
-
-        {post.imageUrl ? (
+        {hasImage ? (
           <Image
-            source={{ uri: post.imageUrl }}
+            source={{ uri: post.imageUrl! }}
             style={[styles.image, flush && styles.imageFlush]}
             contentFit="cover"
             transition={150}
             accessibilityLabel="Imagen de la publicación"
           />
-        ) : null}
+        ) : (
+          <View style={flush && styles.inset}>{caption}</View>
+        )}
       </Pressable>
 
       <View style={[styles.actions, flush && styles.inset]}>
         <Action
           icon={liked ? 'heart' : 'heart-outline'}
-          color={liked ? colors.danger : colors.textSecondary}
-          label={String(likes)}
+          color={liked ? colors.like : colors.iconPrimary}
           accessibilityLabel={liked ? 'Quitar me gusta' : 'Me gusta'}
           onPress={toggleLike}
         />
 
         <Action
           icon="chatbubble-outline"
-          color={colors.textSecondary}
-          label={String(comments)}
+          color={colors.iconPrimary}
           accessibilityLabel={comments === 0 ? 'Comentar' : `Comentarios, ${comments}`}
           onPress={openComments}
         />
 
         <Action
-          icon="share-outline"
-          color={colors.textSecondary}
+          icon="paper-plane-outline"
+          color={colors.iconPrimary}
           accessibilityLabel="Compartir"
           onPress={() => setSharing(true)}
         />
       </View>
 
-      {/*
-        En el feed, "Ver los N comentarios" bajo las acciones, como Instagram.
-        En el detalle no hace falta: los comentarios están justo debajo.
-      */}
-      {onPressBody && comments > 0 ? (
-        <Pressable
-          onPress={openComments}
-          accessibilityRole="link"
-          accessibilityLabel={comments === 1 ? 'Ver el comentario' : `Ver los ${comments} comentarios`}
-          style={({ pressed }) => [styles.commentsLink, flush && styles.inset, pressed && styles.pressed]}>
-          <Text variant="caption" color="textSecondary">
-            {comments === 1 ? 'Ver 1 comentario' : `Ver los ${comments} comentarios`}
-          </Text>
-        </Pressable>
-      ) : null}
+      <View style={[styles.meta, flush && styles.inset]}>
+        {likes > 0 ? (
+          <Text variant="bodyStrong">{likes === 1 ? '1 Me gusta' : `${likes} Me gusta`}</Text>
+        ) : null}
+
+        {hasImage ? (
+          <Pressable onPress={onPressBody} disabled={!onPressBody} accessible={false}>
+            {caption}
+          </Pressable>
+        ) : null}
+
+        {/*
+          En el feed, "Ver los N comentarios" bajo el pie, como Instagram. En el
+          detalle no hace falta: los comentarios están justo debajo.
+        */}
+        {onPressBody && comments > 0 ? (
+          <Pressable
+            onPress={openComments}
+            accessibilityRole="link"
+            accessibilityLabel={comments === 1 ? 'Ver el comentario' : `Ver los ${comments} comentarios`}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Text variant="body" color="textSecondary">
+              {comments === 1 ? 'Ver 1 comentario' : `Ver los ${comments} comentarios`}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        <Text variant="timestamp" color="textSecondary" style={styles.time}>
+          {relativeTime(post.createdAt)}
+        </Text>
+      </View>
 
       {/* Montada solo al abrirla: dentro carga tus conversaciones. */}
       {sharing ? <ShareSheet post={post} visible onClose={() => setSharing(false)} /> : null}
@@ -226,13 +247,11 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
 function Action({
   icon,
   color,
-  label,
   accessibilityLabel,
   onPress,
 }: {
-  icon: 'heart' | 'heart-outline' | 'chatbubble-outline' | 'share-outline';
+  icon: 'heart' | 'heart-outline' | 'chatbubble-outline' | 'paper-plane-outline';
   color: string;
-  label?: string;
   accessibilityLabel: string;
   onPress: () => void;
 }) {
@@ -243,75 +262,62 @@ function Action({
       accessibilityLabel={accessibilityLabel}
       hitSlop={spacing.sm}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={20} color={color} />
-      {label !== undefined ? (
-        <Text variant="label" style={{ color }}>
-          {label}
-        </Text>
-      ) : null}
+      <Ionicons name={icon} size={24} color={color} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  /** Fuera del feed (perfil de un lugar): el mismo bloque con hairline y radio 8. */
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    // Borde fino además de la sombra: en los mockups las tarjetas se separan
-    // del fondo por una línea, no solo por una sombra difusa.
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.sm,
+    borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
   },
-  /** En el feed: sin tarjeta. El aire lo dan los rellenos de dentro. */
+  /** En el feed: a sangre, sin radio ni sombra. Las separa el aire. */
   flush: {
     backgroundColor: colors.surface,
-    paddingVertical: spacing.md,
-    gap: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.lg,
+    gap: spacing.sm,
   },
-  /** Solo el texto, la cabecera y las acciones llevan margen lateral. */
+  /** Cabecera, texto y acciones llevan margen lateral; la foto no. */
   inset: {
-    paddingHorizontal: screenPadding,
+    paddingHorizontal: spacing.md,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-  },
-  place: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: -spacing.xs,
-  },
-  placeName: {
-    flexShrink: 1,
+    minHeight: 40,
   },
   author: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
     flexShrink: 1,
   },
-  authorText: {
-    flexShrink: 1,
-  },
-  nameRow: {
+  authorLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.sm + 2,
+  },
+  authorName: {
+    flexShrink: 1,
+  },
+  place: {
+    // Bajo el nombre, alineado con él y no con el avatar (32 + 10).
+    marginLeft: 42,
+    marginTop: -4,
   },
   body: {
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   image: {
     width: '100%',
-    // 16:10 como en los mockups. A 4:3 la foto se comía la pantalla y dejaba
-    // una sola publicación visible.
-    aspectRatio: 16 / 10,
-    borderRadius: radius.md,
+    // Cuadrada, el formato de Instagram.
+    aspectRatio: 1,
     backgroundColor: colors.surfaceMuted,
   },
   imageFlush: {
@@ -320,18 +326,19 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xxl,
-    paddingTop: spacing.xs,
-  },
-  commentsLink: {
-    marginTop: -spacing.xs,
+    gap: spacing.lg,
   },
   action: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  meta: {
     gap: spacing.xs,
   },
+  time: {
+    textTransform: 'uppercase',
+    marginTop: 2,
+  },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
 });

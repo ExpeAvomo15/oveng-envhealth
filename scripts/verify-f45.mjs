@@ -235,7 +235,7 @@ try {
     if (route(page) === `/entidad/${first.slug}`) ok('tocar la tarjeta abre el perfil del lugar');
     else bad(`tocar la tarjeta lleva a ${route(page)}`);
     try {
-      await page.getByRole('button', { name: 'Cómo llegar ↗' }).waitFor({ timeout: 8000 });
+      await page.getByRole('button', { name: 'Cómo llegar', exact: true }).waitFor({ timeout: 8000 });
       ok('y el perfil también tiene «Cómo llegar»');
     } catch {
       bad('el perfil del lugar no tiene «Cómo llegar»');
@@ -251,7 +251,7 @@ try {
     await page.waitForTimeout(2000);
     try {
       await page.getByText('Aún no tenemos rincones verdes en Lisboa', { exact: false }).waitFor({ timeout: 5000 });
-      ok('«Aún no tenemos rincones verdes en Lisboa 🌱»');
+      ok('«Aún no tenemos rincones verdes en Lisboa»');
     } catch {
       bad('Lisboa no da el estado vacío');
     }

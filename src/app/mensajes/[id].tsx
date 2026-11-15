@@ -77,7 +77,7 @@ export default function ConversationScreen() {
   if (loading) {
     return (
       <Screen center>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.icon} />
       </Screen>
     );
   }
@@ -158,7 +158,7 @@ export default function ConversationScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver"
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <Ionicons name="chevron-back" size={28} color={colors.iconPrimary} />
         </Pressable>
         <Pressable
           onPress={() => router.push({ pathname: '/user/[username]', params: { username: other.username } })}
@@ -295,7 +295,7 @@ export default function ConversationScreen() {
               hitSlop={8}
               style={({ pressed }) => [styles.send, pressed && styles.pressed]}>
               {sending ? (
-                <ActivityIndicator size="small" color={colors.accent} />
+                <ActivityIndicator size="small" color={colors.icon} />
               ) : (
                 <Text variant="bodyStrong" color={draft.trim().length === 0 ? 'textMuted' : 'accent'}>
                   Enviar

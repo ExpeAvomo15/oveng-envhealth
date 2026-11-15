@@ -22,7 +22,7 @@ export function EnvironmentalMap(_props: EnvironmentalMapProps) {
   return (
     <View style={styles.container}>
       <View style={styles.icon}>
-        <Ionicons name="map-outline" size={32} color={colors.accent} />
+        <Ionicons name="map-outline" size={32} color={colors.iconPrimary} />
       </View>
 
       <Text variant="subtitle" style={styles.centered}>
@@ -50,7 +50,8 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xs,

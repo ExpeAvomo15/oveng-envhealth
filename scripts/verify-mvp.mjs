@@ -355,7 +355,7 @@ try {
   // A partir de aquí se va por URL: el proyecto tiene cuentas reales además de
   // las de prueba, y el recorrido no debe depender de cuál salga primero.
   await page.goto(`${origin}/user/${vecina.username}`, { waitUntil: 'networkidle' });
-  await expectVisible(`@${vecina.username}`, 'se abre el perfil de la cuenta sembrada');
+  await expectVisible(vecina.username, 'se abre el perfil de la cuenta sembrada');
   await shot('perfil-ajeno');
 
   step('7. Seguir a esa cuenta');

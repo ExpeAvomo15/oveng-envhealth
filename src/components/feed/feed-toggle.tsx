@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
 import type { FeedMode } from '@/lib/feed';
-import { colors, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 const OPTIONS: { key: FeedMode; label: string }[] = [
   { key: 'para-ti', label: 'Para ti' },
@@ -28,7 +28,7 @@ export function FeedToggle({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             style={[styles.option, selected && styles.optionSelected]}>
-            <Text variant="label" color={selected ? 'textInverse' : 'textSecondary'}>
+            <Text variant="title" color={selected ? 'text' : 'textSecondary'}>
               {option.label}
             </Text>
           </Pressable>
@@ -39,20 +39,17 @@ export function FeedToggle({
 }
 
 const styles = StyleSheet.create({
+  // F5.3: dos títulos de texto, el elegido en negro y el otro en gris, como
+  // el selector de feeds de Instagram. Sin píldora ni relleno verde.
   group: {
     flexDirection: 'row',
-    gap: spacing.xs,
-    padding: spacing.xs,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceMuted,
+    gap: spacing.lg,
     alignSelf: 'flex-start',
   },
   option: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.full,
+    paddingVertical: spacing.xs,
   },
   optionSelected: {
-    backgroundColor: colors.accent,
+    borderBottomWidth: 0,
   },
 });

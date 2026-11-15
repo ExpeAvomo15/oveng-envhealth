@@ -9,9 +9,10 @@ export type CalloutTone = 'error' | 'info' | 'success';
 const tones: Record<CalloutTone, { background: ColorToken; border: ColorToken }> = {
   // El amarillo de aviso, no el rojo: no hay rojo en la paleta y el mensaje
   // acompaña siempre al campo que falla, así que no depende del color.
-  error: { background: 'warningTint', border: 'warning' },
-  info: { background: 'infoTint', border: 'info' },
-  success: { background: 'accentTint', border: 'accent' },
+  // F5.3: el mismo gris suave para todos; el tono lo dice solo la franja.
+  error: { background: 'surfaceMuted', border: 'danger' },
+  info: { background: 'surfaceMuted', border: 'textSecondary' },
+  success: { background: 'surfaceMuted', border: 'accent' },
 };
 
 export type CalloutProps = {
@@ -41,7 +42,7 @@ export function Callout({ children, tone = 'info', title }: CalloutProps) {
 const styles = StyleSheet.create({
   callout: {
     gap: spacing.xs,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderLeftWidth: 3,
     padding: spacing.md,
   },

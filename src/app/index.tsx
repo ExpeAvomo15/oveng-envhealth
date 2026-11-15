@@ -97,9 +97,9 @@ export default function HomeScreen() {
             accessibilityLabel="Refrescar el feed"
             style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}>
             {refreshing ? (
-              <ActivityIndicator size="small" color={colors.accent} />
+              <ActivityIndicator size="small" color={colors.icon} />
             ) : (
-              <Ionicons name="refresh" size={20} color={colors.accent} />
+              <Ionicons name="refresh-outline" size={22} color={colors.iconPrimary} />
             )}
           </Pressable>
         ) : null}
@@ -185,11 +185,11 @@ export default function HomeScreen() {
         ListFooterComponent={
           loadingMore ? (
             <View style={styles.footer}>
-              <ActivityIndicator color={colors.accent} />
+              <ActivityIndicator color={colors.icon} />
             </View>
           ) : posts.length > 0 && !hasMore ? (
             <View style={styles.footer}>
-              <Ionicons name="checkmark-circle-outline" size={28} color={colors.accent} />
+              <Ionicons name="checkmark-circle-outline" size={40} color={colors.accent} />
               <Text variant="captionStrong">Estás al día</Text>
               <ExploreLinks title="Sigue explorando" onExplore={(path) => router.push(path)} />
             </View>
@@ -248,7 +248,7 @@ function EmptyFeed({
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Ionicons name={forYou ? 'leaf-outline' : 'people-outline'} size={40} color={colors.accent} />
+        <Ionicons name={forYou ? 'leaf-outline' : 'people-outline'} size={44} color={colors.iconPrimary} />
       </View>
 
       <Text variant="title" style={styles.centered}>
@@ -293,7 +293,7 @@ function ExploreLinks({ title, onExplore }: { title: string; onExplore: (path: E
           accessibilityLabel={`${item.title}: ${item.detail}`}
           style={({ pressed }) => [styles.exploreRow, pressed && styles.pressed]}>
           <View style={styles.exploreIcon}>
-            <Ionicons name={item.icon} size={22} color={colors.accent} />
+            <Ionicons name={item.icon} size={22} color={colors.iconPrimary} />
           </View>
           <View style={styles.exploreTexts}>
             <Text variant="bodyStrong">{item.title}</Text>
@@ -301,7 +301,7 @@ function ExploreLinks({ title, onExplore }: { title: string; onExplore: (path: E
               {item.detail}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <Ionicons name="chevron-forward" size={18} color={colors.icon} />
         </Pressable>
       ))}
     </View>
@@ -320,8 +320,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: maxContentWidth,
     alignSelf: 'center',
-    paddingHorizontal: screenPadding,
-    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   refreshButton: {
     width: 40,
@@ -346,26 +346,22 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     backgroundColor: colors.surface,
   },
+  /** F5.3: entre publicaciones no hay línea, como en Instagram; las separa su aire. */
   separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
+    height: 0,
   },
   /**
-   * Las tarjetas ambientales sí siguen siendo tarjetas, sobre una franja del
-   * fondo de la app: se distinguen de las publicaciones sin abrir un hueco
-   * grande en la columna.
+   * Los módulos ambientales (F5.3) son blancos como todo lo demás: se
+   * distinguen por sus hairlines arriba y abajo, no por una franja de color.
    */
   bandFlush: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
   },
   band: {
-    paddingHorizontal: screenPadding,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
   },
   skeletons: {
     gap: spacing.md,
-    padding: screenPadding,
   },
   footer: {
     alignItems: 'center',
@@ -385,7 +381,8 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
@@ -408,15 +405,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.background,
+    paddingVertical: spacing.sm,
   },
   exploreIcon: {
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

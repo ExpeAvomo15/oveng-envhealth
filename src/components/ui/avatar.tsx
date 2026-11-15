@@ -9,9 +9,9 @@ import { Text } from './text';
  * `xs` acompaña a las burbujas del chat; `list` es la fila de una bandeja de
  * mensajes, del tamaño de la de Instagram (F4.6b).
  */
-export type AvatarSize = 'xs' | 'sm' | 'md' | 'list' | 'lg' | 'xl';
+export type AvatarSize = 'xs' | 'sm' | 'md' | 'list' | 'lg' | 'profile' | 'xl';
 
-const sizes: Record<AvatarSize, number> = { xs: 28, sm: 32, md: 44, list: 56, lg: 72, xl: 96 };
+const sizes: Record<AvatarSize, number> = { xs: 28, sm: 32, md: 44, list: 56, lg: 72, profile: 86, xl: 96 };
 
 export type AvatarProps = {
   /** Nombre de la cuenta: se usa para las iniciales y para accesibilidad. */

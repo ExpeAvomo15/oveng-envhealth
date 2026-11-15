@@ -377,7 +377,7 @@ function MapButton({
       accessibilityState={{ busy }}
       style={({ pressed }) => [styles.controlButton, pressed && styles.pressed]}>
       {busy ? (
-        <ActivityIndicator size="small" color={colors.accent} />
+        <ActivityIndicator size="small" color={colors.icon} />
       ) : (
         <Ionicons name={icon} size={20} color={icon === 'navigate' ? colors.accent : colors.text} />
       )}
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
     padding: 4,
     borderRadius: radius.full,
     backgroundColor: colors.surface,
-    ...shadows.card,
+    ...shadows.floating,
   },
   here: {
     position: 'absolute',
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.info,
     borderWidth: 3,
     borderColor: colors.surface,
-    ...shadows.card,
+    ...shadows.floating,
   },
   hereLabel: {
     paddingHorizontal: spacing.xs,
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    ...shadows.card,
+    ...shadows.floating,
   },
   pressed: {
     opacity: 0.6,

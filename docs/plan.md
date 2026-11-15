@@ -488,6 +488,30 @@ funcionalidad nueva.
       sin migraciones en la base real y lo nuevo **simulado**; lo que falta,
       listado en ese documento.
 
+- [x] **F5.3 sistema visual de Instagram en verde OVENG** — solo
+      presentación, sin lógica, rutas, RLS ni migraciones. Nueva fuente de
+      verdad visual en `docs/design/README.md` (los mockups pasan a
+      históricos), con su regla 1: **la interfaz no decora** —blanco plano,
+      hairlines #DBDBDB, cero sombras salvo lo que flota, sin degradados—.
+      Tokens nuevos (texto #262626/#737373, superficies #EFEFEF, corazón
+      #ED4956, radio 8), **fuente del sistema** en vez de Inter e iconos
+      outline monocromos de Ionicons. Barra inferior sin etiquetas con Crear
+      en cuadrado; cabecera con campana y mensajes; publicación con la
+      anatomía de Instagram (foto cuadrada, "X Me gusta", pie en línea);
+      Buscar con píldora y chips negros; perfil con avatar de 86 y **rejilla
+      de 3 columnas**; módulos ambientales blancos; esqueletos que pulsan.
+      Mapa, Turismo Verde, Empleo y fichas conservan su estructura con los
+      tokens. Contraste AA medido: el gris secundario es #737373 porque el
+      #8E8E8E pedido no pasa. Fuera `@expo-google-fonts/inter` y
+      `expo-linear-gradient`. Capturas antes y después, móvil y escritorio, en
+      `docs/verificacion/f53/` (`npm run capture:f53`).
+      Verificado: lint y typecheck limpios y las **veintiuna** verificaciones
+      en verde, con cuatro localizadores actualizados al nuevo acabado (la
+      barra sin etiquetas se busca por nombre accesible; el `@usuario` ya no
+      se pinta). **Sin comparativa con Instagram**: capturar Instagram exige
+      cuenta y automatizar su web, así que esa comparación es manual (ver
+      notas).
+
 ## Backlog post-demo
 
 Todo lo que se dejó fuera **a propósito**, agrupado y sin repetir. Nada de esto
@@ -566,6 +590,12 @@ Fuera de esta lista, y sin prisa: imágenes y grupos.
   eso es consultar `posts`, que no está en la capa de datos de Buscar.
 - ~~**Notificaciones.**~~ **La campana, hecha en F4.7.** Las push, arriba.
 - **Fila de historias** en Inicio, que aparece en los dos mockups.
+- **Modo oscuro** (F5.3 no lo construyó: no existía). Valores ya fijados en
+  `docs/design/README.md`: negro #000, texto #F5F5F5, hairlines #262626, el
+  mismo verde.
+- **Los emoji de procedencia** (🛰️ 📡 📋) son el único emoji que queda en la
+  interfaz tras F5.3: decidir si pasan a iconos outline (toca
+  08_DATOS_EN_VIVO.md y las verificaciones que los miran).
 - **Filtros avanzados en Buscar.** El icono está y avisa.
 - **Verificación real de cuentas:** hoy `verified` lo puede cambiar su dueño.
 

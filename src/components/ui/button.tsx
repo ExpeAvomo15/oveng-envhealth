@@ -18,8 +18,10 @@ export type ButtonProps = {
   label: string;
   onPress?: () => void;
   /**
-   * `primary` verde sólido · `secondary` contorno · `tonal` relleno gris con
-   * texto oscuro, el botón secundario de Instagram (F4.6b) · `ghost` sin fondo.
+   * Botones de Instagram en verde (F5.3): `primary` verde lleno con texto
+   * blanco · `secondary` y `tonal` #EFEFEF con texto oscuro (el secundario de
+   * Instagram; `secondary` era un contorno verde y se unifica) · `ghost`, un
+   * enlace de acción en verde semibold, sin fondo ni subrayado.
    */
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -46,16 +48,10 @@ export function Button({
   accessibilityLabel,
 }: ButtonProps) {
   const isInactive = disabled || loading;
-  const labelColor = isInactive
-    ? 'textMuted'
-    : variant === 'primary'
-      ? 'textInverse'
-      : variant === 'tonal'
-        ? 'text'
-        : 'accent';
-  // El texto acompaña al tamaño: un bodyStrong dentro de un botón compacto lo
-  // obliga a crecer y deja de ser compacto.
-  const labelVariant = size === 'sm' ? 'label' : 'bodyStrong';
+  const filled = variant === 'secondary' || variant === 'tonal';
+  const labelColor = variant === 'primary' ? 'textInverse' : filled ? 'text' : 'accent';
+  // Instagram escribe todos sus botones en 14 semibold, también los compactos.
+  const labelVariant = 'bodyStrong';
 
   return (
     <Pressable
@@ -85,15 +81,7 @@ export function Button({
             <Ionicons
               name={icon}
               size={size === 'sm' ? 16 : 18}
-              color={
-                isInactive
-                  ? colors.textMuted
-                  : variant === 'primary'
-                    ? colors.textInverse
-                    : variant === 'tonal'
-                      ? colors.text
-                      : colors.accent
-              }
+              color={colors[labelColor]}
             />
           ) : null}
           <Text variant={labelVariant} color={labelColor} numberOfLines={1}>
@@ -107,8 +95,8 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    // Píldora: es la forma del botón primario en los mockups.
-    borderRadius: radius.full,
+    // F5.3: el botón de Instagram, rectángulo de radio 8. Antes, píldora.
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
@@ -119,49 +107,47 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
 
-  // Tamaños
+  // Tamaños: de 32 a 44 de alto, el rango de Instagram.
   sm: {
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    minHeight: 32,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 6,
   },
   md: {
-    minHeight: 44,
+    minHeight: 36,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
   lg: {
-    minHeight: 52,
+    minHeight: 44,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
   },
 
-  // Variantes
   primary: {
     backgroundColor: colors.accent,
   },
+  // `secondary` y `tonal` son el mismo botón gris de Instagram.
   secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.accent,
+    backgroundColor: colors.surfaceMuted,
   },
   tonal: {
     backgroundColor: colors.surfaceMuted,
   },
+  // Enlace de acción: verde semibold, sin fondo.
   ghost: {
     backgroundColor: 'transparent',
+    paddingHorizontal: 0,
   },
 
-  // Estados
   fullWidth: {
     alignSelf: 'stretch',
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.7,
   },
+  // Como Instagram: el botón deshabilitado es el mismo, desvaído.
   inactive: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
+    opacity: 0.4,
   },
 });
-

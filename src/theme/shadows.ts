@@ -1,33 +1,22 @@
 import { Platform, type ViewStyle } from 'react-native';
 
 /**
- * Elevación. Los mockups usan cards que flotan apenas sobre la superficie:
- * sombra amplia y muy tenue, nunca un borde marcado.
+ * Sombras (F5.3): **ninguna**, salvo en lo que flota sobre otra cosa —la
+ * tarjeta y los controles del mapa, un toast, una hoja o un menú—. Ahí, una
+ * sombra difusa mínima que separa del fondo sin decorar. Una card del feed o
+ * de una ficha no flota: se separa con una hairline.
  */
 export const shadows = {
-  /** Card sobre el fondo de pantalla. */
-  card: Platform.select<ViewStyle>({
-    ios: {
-      shadowColor: '#000000',
-      shadowOpacity: 0.06,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 4 },
-    },
-    android: { elevation: 2 },
-    web: { boxShadow: '0 4px 12px rgba(0, 0, 0, 0.06)' },
-    default: {},
-  }) as ViewStyle,
-
-  /** Elemento flotante: botón de crear, barra inferior, hoja. */
+  /** Overlay: tarjeta sobre el mapa, toast, hoja, menú. */
   floating: Platform.select<ViewStyle>({
     ios: {
       shadowColor: '#000000',
-      shadowOpacity: 0.12,
-      shadowRadius: 20,
-      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
     },
-    android: { elevation: 6 },
-    web: { boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)' },
+    android: { elevation: 3 },
+    web: { boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)' },
     default: {},
   }) as ViewStyle,
 } as const;

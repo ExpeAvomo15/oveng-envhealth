@@ -56,7 +56,7 @@ export function JobCard({ job, onPress, hideEntity = false }: JobCardProps) {
 
         <View style={styles.badges}>
           <View style={[styles.badge, styles.typeBadge]}>
-            <Text variant="micro" color="accent">
+            <Text variant="micro" color="text">
               {jobTypeLabels[job.type]}
             </Text>
           </View>
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   typeBadge: {
-    backgroundColor: colors.accentTint,
+    backgroundColor: colors.surfaceMuted,
   },
   exampleBadge: {
     backgroundColor: colors.surfaceMuted,

@@ -1,31 +1,32 @@
 /**
- * Paleta de OVENG EnvHealth.
+ * Colores de OVENG EnvHealth — sistema visual de Instagram en verde (F5.3).
  *
- * Los valores de `palette` son los fijados en AGENTS.md y salen de los mockups
- * oficiales (docs/design/). No se añaden colores nuevos sin que aparezcan allí.
- * El resto son tokens semánticos: la UI usa SIEMPRE estos, nunca un hex suelto
- * ni una entrada de `palette` directamente.
+ * Regla 1 del design system (docs/design/README.md): **la interfaz no decora**.
+ * Blanco plano, sin sombras, sin degradados, sin fondos grises tras el
+ * contenido. La jerarquía se hace con hairlines, espacio y tipografía; el único
+ * color grande es el contenido (fotos, mapas, categorías ambientales).
  *
- * Regla de uso del verde: es acento, no fondo. Fondos y superficies son
- * neutros; el verde marca acciones primarias y lo ambiental destacado.
+ * El verde OVENG ocupa el papel del azul de Instagram: enlaces, botón
+ * primario, estados activos y no leídos. Y el corazón activo es el rojo de
+ * Instagram tal cual.
  *
- * Contraste (WCAG AA, 4.5:1 para texto normal) — medido, no estimado:
- * - `accent` sobre `surface` blanca .......... 5.1:1 ✓ texto y iconos
- * - `textInverse` sobre `accent` ............. 5.1:1 ✓ botón primario
- * - `info` sobre blanco ...................... 2.4:1 ✗
- * - `textInverse` sobre `info` ............... 2.4:1 ✗
- * - `text` sobre `info` ...................... 6.7:1 ✓
- * - `text` sobre `warning` .................. 10.2:1 ✓
- * - `warningText` sobre blanco ..............  4.9:1 ✓ texto de aviso
- * - `danger` sobre blanco ...................  5.6:1 ✓ texto de error
+ * Contraste (WCAG AA, 4.5:1 para texto normal, 3:1 para iconos) — medido:
+ * - `text` #262626 sobre blanco ............. 15.1:1 ✓
+ * - `textSecondary` #737373 sobre blanco ....  4.7:1 ✓
+ * - `textSecondary` sobre `surfaceMuted` ....  4.1:1 — solo texto ≥ 14 semibold
+ * - `accent` sobre blanco ...................  5.1:1 ✓ enlaces y texto activo
+ * - `textInverse` sobre `accent` ............  5.1:1 ✓ botón primario
+ * - `accent` sobre `surfaceMuted` ...........  4.5:1 ✗ por poco: ahí el texto va en `text`
+ * - `icon` #8E8E8E sobre blanco .............  3.3:1 ✓ solo iconos (3:1)
+ * - `like` #ED4956 sobre blanco .............  3.7:1 ✓ es un icono
  *
- * De ahí dos reglas:
+ * **Por qué el gris secundario no es #8E8E8E**: daba 3,3:1 y F5.0 dejó la app
+ * en AA. #737373 es el gris de texto secundario que usa Instagram hoy y pasa.
+ * #8E8E8E queda para iconos y glifos decorativos, donde basta 3:1.
  *
- * 1. **El azul y el amarillo de la paleta son rellenos, nunca color de texto.**
- *    El verde sí funciona como texto sobre superficies claras.
- * 2. **El color del texto sobre un relleno se decide midiendo su luminancia,**
- *    no por costumbre: estos dos son claros y piden texto oscuro, pero un
- *    relleno oscuro pide texto blanco (ver `theme/categories.ts`).
+ * Azul y amarillo de la paleta antigua siguen existiendo como **color de
+ * dato** (categorías, capas del mapa, valoraciones), nunca como decoración de
+ * la interfaz ni como color de texto.
  */
 
 const palette = {
@@ -33,87 +34,72 @@ const palette = {
   greenLight: '#A5D6A7',
   blue: '#02B8D1',
   yellow: '#FFC107',
-  grey: '#616161',
-  surface: '#F4F6F9',
   white: '#FFFFFF',
 } as const;
 
-/** Neutros derivados de la superficie base, para bordes y estados. */
+/** Neutros de Instagram. */
 const neutral = {
-  /** Texto principal: gris muy oscuro, no negro puro. */
-  ink: '#1C2024',
-  /** Bordes y separadores hairline. */
-  line: '#E3E8EF',
-  /** Fondo de elemento inactivo / relleno sutil. */
-  fill: '#EDF1F6',
-  /**
-   * Texto terciario y deshabilitado. Era #9AA4B2 (2,5:1 sobre blanco) y lo usa
-   * la línea de procedencia: F5.0 lo oscureció a 4,7:1 para pasar WCAG AA.
-   */
-  muted: '#6B7480',
+  ink: '#262626',
+  secondary: '#737373',
+  icon: '#8E8E8E',
+  disabled: '#C7C7C7',
+  line: '#DBDBDB',
+  fill: '#EFEFEF',
 } as const;
 
 export const colors = {
-  // --- Superficies ---
-  /** Fondo de pantalla. */
-  background: palette.surface,
-  /** Fondo de card, hoja o barra. */
+  // --- Superficies: todo blanco ---
+  /** Fondo de pantalla. Blanco puro: nada de gris tras el contenido. */
+  background: palette.white,
+  /** Fondo de hoja, barra o elemento flotante. */
   surface: palette.white,
-  /** Relleno sutil dentro de una card: inputs, chips inactivos. */
+  /** Campos, buscador, botón secundario, burbuja recibida, esqueletos. */
   surfaceMuted: neutral.fill,
 
   // --- Texto ---
   /** Texto principal. */
   text: neutral.ink,
-  /** Texto secundario: metadatos, descripciones, timestamps. */
-  textSecondary: palette.grey,
-  /** Texto deshabilitado o placeholder. */
-  textMuted: neutral.muted,
-  /** Texto sobre `accent`. Solo sobre verde: sobre azul o amarillo no contrasta. */
+  /** Secundario: tiempos, contadores, metadatos. */
+  textSecondary: neutral.secondary,
+  /** Terciario legible (procedencia, pistas). Igual que el secundario: AA. */
+  textMuted: neutral.secondary,
+  /** Deshabilitado y placeholder. No es texto que haya que leer. */
+  textDisabled: neutral.disabled,
+  /** Texto sobre `accent` o sobre `text` (chip activo). */
   textInverse: palette.white,
 
-  // --- Acento primario (verde) ---
-  /** Acciones primarias, estado activo, lo ambiental positivo. */
+  // --- Iconos ---
+  /** Icono en reposo: monocromo, el color del texto. */
+  iconPrimary: neutral.ink,
+  /** Icono secundario: lupa del buscador, estados vacíos. Solo glifos (3:1). */
+  icon: neutral.icon,
+
+  // --- Acento: el verde OVENG en el papel del azul de Instagram ---
+  /** Enlaces, botón primario, estado activo, no leídos. */
   accent: palette.green,
-  /** Verde claro de la paleta. Relleno con texto oscuro encima: avatares, barras. */
+  /** Verde claro: relleno de avatar sin foto. */
   accentSoft: palette.greenLight,
-  /** Tinte del verde para fondos de chip/badge que llevan texto `accent`. */
+  /** Tinte del verde para badges que llevan texto `accent`. */
   accentTint: '#2E7D3214',
 
-  // --- Acento secundario (azul): datos, capas del mapa, enlaces gráficos ---
-  /** Relleno azul. Lleva texto `text` encima, nunca `textInverse`. */
-  info: palette.blue,
-  /** Tinte del azul para fondos de chip/badge con texto `text`. */
-  infoTint: '#02B8D11F',
+  /** Corazón activo. El rojo de Instagram: solo icono, nunca texto. */
+  like: '#ED4956',
 
-  // --- Aviso (amarillo): valoraciones, destacados, avisos no bloqueantes ---
-  /** Relleno amarillo. Lleva texto `text` encima. */
+  // --- Colores de dato (categorías, capas, valoraciones) ---
+  /** Azul de dato. Lleva texto `text` encima, nunca `textInverse`. */
+  info: palette.blue,
+  infoTint: '#02B8D11F',
+  /** Amarillo de dato: estrellas de valoración. Lleva texto `text` encima. */
   warning: palette.yellow,
-  /**
-   * Tinte del amarillo para fondos de chip/badge con texto `text`.
-   *
-   * Al 18 % pesaba visiblemente más que `accentTint` y dejaba las dos tarjetas
-   * de impacto del perfil descompensadas. Al 10 % se equilibran, y el aviso
-   * sigue leyéndose porque además lleva su franja lateral.
-   */
   warningTint: '#FFC1071A',
-  /**
-   * Ámbar oscuro para **texto** de aviso. El amarillo de la paleta da 1.6:1
-   * sobre blanco y es ilegible; este da 4.9:1 y sigue leyéndose como amarillo.
-   */
+  /** Ámbar oscuro para **texto** de aviso: 4.9:1 sobre blanco. */
   warningText: '#A16207',
 
-  // --- Error (rojo) ---
-  /**
-   * Rojo de error. **No está en la paleta de AGENTS.md**: se añadió en F1.4
-   * porque un contador que ha superado el límite necesita decirlo con un color
-   * que nadie confunda con un aviso. 5.6:1 sobre blanco. Se usa con cuentagotas:
-   * solo para lo que ya está mal, nunca para lo que está a punto de estarlo.
-   */
+  /** Rojo de error: 5.6:1 sobre blanco. Solo para lo que ya está mal. */
   danger: '#C62828',
 
   // --- Estructura ---
-  /** Borde y separador. */
+  /** Hairline de 1 px. La única línea del sistema. */
   border: neutral.line,
 } as const;
 

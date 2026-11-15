@@ -86,7 +86,7 @@ export default function PublicationScreen() {
   if (current === null) {
     return (
       <Screen scroll={false} center>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.icon} />
       </Screen>
     );
   }
@@ -98,7 +98,7 @@ export default function PublicationScreen() {
       <Screen>
         <View style={styles.notFound}>
           <View style={styles.notFoundIcon}>
-            <Ionicons name="document-text-outline" size={28} color={colors.accent} />
+            <Ionicons name="document-text-outline" size={28} color={colors.iconPrimary} />
           </View>
           <Text variant="title">Esta publicación no existe</Text>
           <Text variant="body" color="textSecondary">
@@ -218,7 +218,7 @@ export default function PublicationScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver"
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <Ionicons name="chevron-back" size={28} color={colors.iconPrimary} />
         </Pressable>
         <Text variant="subtitle" accessibilityRole="header">
           Publicación
@@ -334,7 +334,8 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },

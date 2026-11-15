@@ -47,12 +47,15 @@ notaría torpeza?". La última auditoría contra ese listón está en
 - Git: un commit por tarea del plan.md, mensaje `F<fase>.<tarea>: descripción`,
   trunk-based en main, push tras cada tarea, tag anotado al cerrar fase.
 - Secretos SOLO en .env (nunca commiteados); plantilla en .env.example.
-- Diseño: docs/design/ contiene los mockups oficiales. Toda pantalla nueva
-  replica su estética (paleta: verde #2E7D32, verde claro #A5D6A7, azul
-  #02B8D1, amarillo #FFC107, gris #616161, superficie #F4F6F9; cards radio
-  ~16px, verde solo como acento) antes de inventar variantes. La marca vive
-  en docs/design/brand/ (originales, no se tocan; derivados con
-  `npm run brand:derivatives`).
+- Diseño: **el sistema visual de Instagram en verde OVENG** (F5.3), con su
+  fuente de verdad en `docs/design/README.md` y los tokens en `src/theme/`.
+  Regla 1: la interfaz no decora —blanco plano, hairlines de 1 px #DBDBDB, sin
+  sombras salvo lo que flota, sin degradados ni fondos grises—; el contenido es
+  el único color grande. Texto #262626 y #737373, verde #2E7D32 en el papel del
+  azul de Instagram, fuente del sistema, iconos outline monocromos, radio 8.
+  Los mockups de docs/design/ son **históricos** (qué enseña cada pantalla, no
+  cómo se pinta). La marca vive en docs/design/brand/ (originales, no se tocan;
+  derivados con `npm run brand:derivatives`).
 - **Lectura libre, cuenta para participar:** toda vista de lectura nace
   pública; solo las acciones (publicar, seguir, valorar, "me gusta") piden
   cuenta, y lo dicen en el botón o llevan a la bienvenida. Lo propio (perfil,

@@ -24,21 +24,19 @@ export type ImpactCardProps = {
  * calculan en F2, y cuando lleguen solo cambia quién los pasa, no esto.
  */
 export function ImpactCard({ icon, title, value, note, tone = 'accent' }: ImpactCardProps) {
+  // F5.3: blanco con hairline; el tono queda solo en el icono.
   const accent = tone === 'warning' ? colors.warningText : colors.accent;
-  const background = tone === 'warning' ? colors.warningTint : colors.accentTint;
 
   return (
-    <View style={[styles.card, { backgroundColor: background }]}>
-      <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={22} color={accent} />
-      </View>
+    <View style={styles.card}>
+      <Ionicons name={`${icon}-outline`} size={22} color={accent} />
 
       <View style={styles.text}>
         {/*
           Dos líneas fijas: sin esto, un título que cabe en una línea y otro que
           ocupa dos dejan los valores de las tarjetas a distinta altura.
         */}
-        <Text variant="caption" color="textSecondary" numberOfLines={2} style={styles.title}>
+        <Text variant="caption" color="textSecondary" numberOfLines={1}>
           {title}
         </Text>
         <Text variant="title">{value}</Text>
@@ -55,21 +53,13 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 150,
     gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-  },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
+    padding: spacing.md,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   text: {
-    gap: spacing.xs,
-  },
-  title: {
-    minHeight: 40,
+    gap: 2,
   },
 });

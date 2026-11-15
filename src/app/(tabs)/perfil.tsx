@@ -115,7 +115,7 @@ export default function ProfileScreen() {
             accessibilityLabel="Más opciones"
             accessibilityState={{ expanded: menuOpen }}
             style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}>
-            <Ionicons name="ellipsis-horizontal" size={22} color={colors.text} />
+            <Ionicons name="menu-outline" size={28} color={colors.iconPrimary} />
           </Pressable>
         }
       />
@@ -233,7 +233,7 @@ function EmptyState({
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={28} color={colors.accent} />
+        <Ionicons name={icon} size={28} color={colors.iconPrimary} />
       </View>
       <Text variant="subtitle" style={styles.centered}>
         {title}
@@ -301,8 +301,9 @@ const styles = StyleSheet.create({
   impact: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
-    padding: screenPadding,
+    gap: spacing.sm,
+    paddingHorizontal: screenPadding,
+    paddingTop: spacing.md,
   },
   tabContent: {
     paddingHorizontal: screenPadding,
@@ -316,7 +317,8 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xs,

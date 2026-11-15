@@ -38,9 +38,9 @@ export function ChatButton({ personId, personName, size = 36 }: ChatButtonProps)
         pressed && styles.pressed,
       ]}>
       {busy ? (
-        <ActivityIndicator size="small" color={colors.accent} />
+        <ActivityIndicator size="small" color={colors.icon} />
       ) : (
-        <Ionicons name="chatbubble-ellipses-outline" size={Math.round(size * 0.55)} color={colors.accent} />
+        <Ionicons name="chatbubble-ellipses-outline" size={Math.min(24, Math.round(size * 0.7))} color={colors.iconPrimary} />
       )}
     </Pressable>
   );
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentTint,
+    // F5.3: un icono outline suelto, sin disco de color.
   },
   pressed: {
     opacity: 0.6,

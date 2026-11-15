@@ -1,16 +1,20 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 
 export type ProfileTab = 'publicaciones' | 'guardados';
 
-const TABS: { key: ProfileTab; label: string }[] = [
-  { key: 'publicaciones', label: 'Publicaciones' },
-  { key: 'guardados', label: 'Guardados' },
+const TABS: { key: ProfileTab; label: string; icon: 'grid' | 'bookmark' }[] = [
+  { key: 'publicaciones', label: 'Publicaciones', icon: 'grid' },
+  { key: 'guardados', label: 'Guardados', icon: 'bookmark' },
 ];
 
-/** Pestañas internas del perfil, a sangre como en Instagram. Subrayado en la activa. */
+/**
+ * Pestañas internas del perfil (F5.3), las de Instagram: iconos sin texto
+ * —rejilla y guardados—, el activo relleno con una línea negra de 1 px encima
+ * del icono. El nombre de cada pestaña es su nombre accesible.
+ */
 export function ProfileTabs({
   active,
   onChange,
@@ -19,7 +23,7 @@ export function ProfileTabs({
   onChange: (tab: ProfileTab) => void;
 }) {
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessibilityRole="tablist">
       {TABS.map((tab) => {
         const selected = tab.key === active;
         return (
@@ -27,11 +31,14 @@ export function ProfileTabs({
             key={tab.key}
             onPress={() => onChange(tab.key)}
             accessibilityRole="tab"
+            accessibilityLabel={tab.label}
             accessibilityState={{ selected }}
             style={[styles.tab, selected && styles.tabActive]}>
-            <Text variant="label" color={selected ? 'accent' : 'textSecondary'}>
-              {tab.label}
-            </Text>
+            <Ionicons
+              name={selected ? tab.icon : `${tab.icon}-outline`}
+              size={22}
+              color={selected ? colors.iconPrimary : colors.icon}
+            />
           </Pressable>
         );
       })}
@@ -42,21 +49,20 @@ export function ProfileTabs({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    marginTop: spacing.md,
+    marginTop: spacing.lg,
     backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
     borderTopColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   tab: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: spacing.md,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    borderTopWidth: 1,
+    borderTopColor: 'transparent',
+    marginTop: -1,
   },
   tabActive: {
-    borderBottomColor: colors.accent,
+    borderTopColor: colors.iconPrimary,
   },
 });

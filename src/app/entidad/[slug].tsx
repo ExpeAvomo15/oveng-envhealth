@@ -310,7 +310,7 @@ export default function EntityScreen() {
     return (
       <Screen scroll={false}>
         <View style={styles.centeredFill}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.icon} />
         </View>
       </Screen>
     );

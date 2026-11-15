@@ -25,13 +25,13 @@ export function SearchBar({ value, onChange, autoFocus = false }: SearchBarProps
 
   return (
     <View style={styles.field}>
-      <Ionicons name="search-outline" size={20} color={colors.textMuted} />
+      <Ionicons name="search-outline" size={18} color={colors.icon} />
 
       <TextInput
         value={value}
         onChangeText={onChange}
         placeholder="Buscar empresas, iniciativas, temas…"
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.textSecondary}
         autoFocus={autoFocus}
         autoCorrect={false}
         autoCapitalize="none"
@@ -46,7 +46,7 @@ export function SearchBar({ value, onChange, autoFocus = false }: SearchBarProps
           accessibilityRole="button"
           accessibilityLabel="Borrar la búsqueda"
           style={({ pressed }) => [styles.clear, pressed && styles.pressed]}>
-          <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          <Ionicons name="close-circle" size={16} color={colors.icon} />
         </Pressable>
       ) : null}
 
@@ -55,7 +55,7 @@ export function SearchBar({ value, onChange, autoFocus = false }: SearchBarProps
         accessibilityRole="button"
         accessibilityLabel="Filtros"
         style={({ pressed }) => [styles.filters, pressed && styles.pressed]}>
-        <Ionicons name="options-outline" size={20} color={colors.accent} />
+        <Ionicons name="options-outline" size={20} color={colors.iconPrimary} />
       </Pressable>
     </View>
   );
@@ -67,8 +67,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
+    // F5.3: la píldora gris de Instagram, 36 de alto y lupa gris.
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceMuted,
   },

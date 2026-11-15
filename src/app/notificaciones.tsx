@@ -83,7 +83,7 @@ export default function NotificationsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver"
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <Ionicons name="chevron-back" size={28} color={colors.iconPrimary} />
         </Pressable>
         <Text variant="subtitle" accessibilityRole="header">
           Notificaciones
@@ -92,7 +92,7 @@ export default function NotificationsScreen() {
 
       {current === null ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.icon} />
         </View>
       ) : current.error ? (
         <View style={styles.center}>
@@ -103,7 +103,7 @@ export default function NotificationsScreen() {
       ) : items.length === 0 ? (
         <View style={styles.center}>
           <View style={styles.emptyIcon}>
-            <Ionicons name="notifications-outline" size={28} color={colors.accent} />
+            <Ionicons name="notifications-outline" size={28} color={colors.iconPrimary} />
           </View>
           <Text variant="bodyStrong">Todavía no hay nada</Text>
           <Text variant="body" color="textSecondary" style={styles.centered}>
@@ -166,7 +166,7 @@ function NotificationRow({
         accessibilityLabel={`${text}, ${when}${notification.read ? '' : ', nueva'}`}
         style={({ pressed }) => [styles.row, !notification.read && styles.unread, pressed && styles.pressed]}>
         <View style={styles.reminderIcon}>
-          <Ionicons name="alarm-outline" size={22} color={colors.accent} />
+          <Ionicons name="alarm-outline" size={22} color={colors.iconPrimary} />
         </View>
         <Text variant="body" style={styles.text}>
           {text}{' '}
@@ -232,7 +232,8 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   unread: {
-    backgroundColor: colors.accentTint,
+    // F5.3: lo no leído no tiñe la fila; lo marca el punto verde.
   },
   text: {
     flex: 1,
@@ -261,7 +262,8 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -30,7 +30,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Empty({ icon, text }: { icon: 'briefcase-outline' | 'images-outline'; text: string }) {
   return (
     <View style={styles.empty}>
-      <Ionicons name={icon} size={22} color={colors.accent} />
+      <Ionicons name={icon} size={22} color={colors.iconPrimary} />
       <Text variant="caption" color="textSecondary" style={styles.flex}>
         {text}
       </Text>
@@ -134,7 +134,7 @@ export function VisitCard({ entity }: { entity: EntityResult }) {
   return (
     <Section title="Para tu visita">
       <View style={styles.visit}>
-        <Ionicons name="map-outline" size={22} color={colors.accent} />
+        <Ionicons name="map-outline" size={22} color={colors.iconPrimary} />
         <Text variant="caption" color="textSecondary" style={styles.flex}>
           Míralo en el mapa con el aire y el suelo de ahora, y qué hay cerca.
         </Text>
@@ -142,7 +142,8 @@ export function VisitCard({ entity }: { entity: EntityResult }) {
           <Button label="Ver en el mapa" size="sm" onPress={() => router.push(`/mapa?entidad=${entity.slug}`)} />
           {/* Google Maps en el punto exacto (F4.5). Sale de OVENG y lo dice. */}
           <Button
-            label="Cómo llegar ↗"
+            label="Cómo llegar"
+            icon="open-outline"
             size="sm"
             variant="secondary"
             onPress={() => void Linking.openURL(directionsUrl({ lat: entity.lat!, lng: entity.lng! }))}
@@ -181,7 +182,7 @@ export function PlacePosts({ entity, viewerId }: { entity: EntityResult; viewerI
   return (
     <Section title="Publicaciones">
       {current === null ? (
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.icon} />
       ) : current.posts === null ? (
         <Empty icon="images-outline" text="No se han podido cargar las publicaciones de este lugar." />
       ) : current.posts.length === 0 ? (
@@ -236,7 +237,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.accentTint,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 });

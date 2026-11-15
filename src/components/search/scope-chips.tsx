@@ -37,7 +37,7 @@ export function ScopeChips({ value, onChange }: ScopeChipsProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             style={[styles.chip, selected && styles.chipSelected]}>
-            <Text variant="label" color={selected ? 'textInverse' : 'text'}>
+            <Text variant="bodyStrong" color={selected ? 'textInverse' : 'text'}>
               {scope.label}
             </Text>
           </Pressable>
@@ -53,14 +53,16 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.xs,
   },
+  // F5.3: los chips de Instagram —rectángulo de radio 8, 32 de alto—; el
+  // activo en negro con texto blanco, no en verde.
   chip: {
+    minHeight: 32,
+    justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.full,
-    // Relleno gris sin borde, como los chips de Instagram (F4.6b).
+    borderRadius: radius.sm,
     backgroundColor: colors.surfaceMuted,
   },
   chipSelected: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.text,
   },
 });

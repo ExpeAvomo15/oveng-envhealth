@@ -420,7 +420,7 @@ function EmptyJobs({ term }: { term: string }) {
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Ionicons name="briefcase-outline" size={28} color={colors.accent} />
+        <Ionicons name="briefcase-outline" size={28} color={colors.iconPrimary} />
       </View>
       <Text variant="subtitle" style={styles.centered}>
         {term.trim() ? 'Ninguna oferta coincide' : 'Aún no hay ofertas aquí'}
@@ -448,7 +448,7 @@ function EmptyResults({
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Ionicons name="search-outline" size={28} color={colors.accent} />
+        <Ionicons name="search-outline" size={28} color={colors.iconPrimary} />
       </View>
       <Text variant="subtitle" style={styles.centered}>
         Sin resultados
@@ -504,7 +504,8 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xs,

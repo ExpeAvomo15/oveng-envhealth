@@ -9,7 +9,7 @@ export function Divider() {
 
 const styles = StyleSheet.create({
   divider: {
-    height: StyleSheet.hairlineWidth,
+    height: 1,
     backgroundColor: colors.border,
   },
 });

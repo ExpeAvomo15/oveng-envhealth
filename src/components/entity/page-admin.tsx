@@ -58,7 +58,7 @@ export function PageAdmin({ entity, admin, hasSession }: PageAdminProps) {
       <View style={styles.card}>
         <View style={styles.badge} accessibilityLabel="Administras esta página">
           <Ionicons name="shield-checkmark" size={16} color={colors.accent} />
-          <Text variant="label" color="accent">
+          <Text variant="label" color="text">
             Administras esta página
           </Text>
         </View>
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    backgroundColor: colors.surfaceMuted,
   },
   actions: {
     flexDirection: 'row',

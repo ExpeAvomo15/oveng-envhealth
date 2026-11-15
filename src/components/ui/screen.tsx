@@ -10,7 +10,7 @@ export type ScreenProps = {
   scroll?: boolean;
   /** Margen lateral estándar. Desactivar cuando el contenido va a sangre. */
   padded?: boolean;
-  /** `app` es el gris de fondo; `surface` es blanco (pantallas de auth y formularios). */
+  /** Desde F5.3 los dos son blancos: se conserva para no tocar cada pantalla. */
   background?: 'app' | 'surface';
   /** Aparta el contenido del teclado. Para pantallas con formulario. */
   avoidKeyboard?: boolean;

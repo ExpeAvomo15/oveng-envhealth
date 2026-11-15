@@ -230,7 +230,7 @@ export default function CreatePostScreen() {
           <View style={styles.hashtags} role="list" accessibilityLabel="Etiquetas detectadas">
             {hashtags.map((tag) => (
               <View key={tag} style={styles.hashtag} role="listitem" accessibilityLabel={`#${tag}`}>
-                <Text variant="label" color="accent">
+                <Text variant="label" color="text">
                   #{tag}
                 </Text>
               </View>
@@ -280,9 +280,9 @@ export default function CreatePostScreen() {
           accessibilityLabel="Añadir imagen"
           style={({ pressed }) => [styles.attach, pressed && styles.pressed]}>
           {publishing && image && !uploadedImageUrl ? (
-            <ActivityIndicator size="small" color={colors.accent} />
+            <ActivityIndicator size="small" color={colors.icon} />
           ) : (
-            <Ionicons name="image-outline" size={22} color={colors.accent} />
+            <Ionicons name="image-outline" size={22} color={colors.iconPrimary} />
           )}
           <Text variant="label" color="accent">
             {image ? 'Cambiar imagen' : 'Añadir imagen'}
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   },
   hashtag: {
     borderRadius: radius.sm,
-    backgroundColor: colors.accentTint,
+    backgroundColor: colors.surfaceMuted,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },

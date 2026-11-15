@@ -175,7 +175,8 @@ try {
   if (await visible('Publicación 3 de prueba C')) ok('el feed muestra publicaciones de C');
   else bad('el feed no muestra las publicaciones de C');
 
-  if (await visible(`@${carla.username}`)) ok('las tarjetas muestran autor y antigüedad');
+  // F5.3: la cabecera de la publicación enseña el nombre (sin @usuario), como enlace al perfil.
+  if ((await page.getByRole('link', { name: `Perfil de ${carla.displayName}` }).count()) > 0) ok('las tarjetas muestran autor y antigüedad');
   else bad('no se ve el autor en las tarjetas');
 
   if (await visible('#Reforestación')) ok('las etiquetas se ven dentro del texto');

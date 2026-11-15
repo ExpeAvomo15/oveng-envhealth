@@ -337,7 +337,7 @@ try {
     await visible(page.getByRole('link', { name: /^Cómo llegar a .* Abre Google Maps, fuera de OVENG/ })).click();
     await page.waitForTimeout(500);
     const fromButton = await opened();
-    if (fromButton.includes(exact)) ok('y «📍 Cómo llegar ↗» también, con las coordenadas exactas');
+    if (fromButton.includes(exact)) ok('y «Cómo llegar» también, con las coordenadas exactas');
     else bad(`«Cómo llegar» abre ${JSON.stringify(fromButton)}`);
     const tiles = await page.locator('img[src*="tile.openstreetmap.org/15/"]').count();
     if (tiles > 0) ok(`el mini-mapa es una imagen de ${tiles} teselas, sin lienzo de mapa que robe el scroll`);

@@ -95,17 +95,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: 36,
+    minHeight: 32,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
+    borderRadius: radius.sm,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadows.card,
+    // Flotan sobre el mapa: sombra mínima de overlay, sin borde (F5.3).
+    ...shadows.floating,
   },
+  // El chip activo, como en Buscar: negro con texto blanco.
   chipOn: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.text,
   },
   dot: {
     width: 10,

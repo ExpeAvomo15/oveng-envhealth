@@ -79,7 +79,7 @@ export function TrendChip({ topic, onPress }: { topic: string; onPress: () => vo
       accessibilityRole="button"
       accessibilityLabel={`Buscar ${topic}`}
       style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
-      <Text variant="label" color="textSecondary">
+      <Text variant="label" color="text">
         {topic}
       </Text>
     </Pressable>
@@ -105,9 +105,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   chip: {
+    minHeight: 32,
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.full,
+    borderRadius: radius.sm,
     backgroundColor: colors.surfaceMuted,
   },
   pressed: {

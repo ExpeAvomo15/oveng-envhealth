@@ -143,7 +143,7 @@ export function AirQualityCard({
 function Icon() {
   return (
     <View style={styles.icon}>
-      <Ionicons name="leaf-outline" size={20} color={colors.accent} />
+      <Ionicons name="leaf-outline" size={20} color={colors.iconPrimary} />
     </View>
   );
 }
@@ -165,13 +165,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    ...shadows.card,
+    ...shadows.floating,
   },
   icon: {
     width: 40,
     height: 40,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

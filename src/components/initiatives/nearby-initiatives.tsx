@@ -11,7 +11,7 @@ import { countdown } from '@/lib/dates';
 import { formatDistance } from '@/lib/geo';
 import { fetchUpcomingInitiatives, rankNearby, type NearbyInitiative } from '@/lib/nearby';
 import { getMyZone, profileZonesAvailable } from '@/lib/profile-zone';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 /**
  * "Iniciativas cerca de ti" (F5.2): tarjetas deslizables con lo que pasa
@@ -146,25 +146,31 @@ function InitiativeCard({ item, now, onPress }: { item: NearbyInitiative; now: D
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.sm, paddingVertical: spacing.sm },
+  // F5.3: el módulo "Sugerencias para ti" de Instagram: blanco, hairlines.
+  section: {
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+  },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  inset: { paddingHorizontal: spacing.lg },
-  row: { gap: spacing.md, paddingBottom: spacing.xs },
+  inset: { paddingHorizontal: spacing.md },
+  row: { gap: spacing.sm },
   card: {
-    width: 220,
-    borderRadius: radius.lg,
+    width: 200,
+    borderRadius: radius.sm,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
-    ...shadows.card,
   },
-  pressed: { opacity: 0.8 },
+  pressed: { opacity: 0.6 },
   cover: {
     height: 96,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentTint,
+    backgroundColor: colors.surfaceMuted,
   },
   coverImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   when: {
@@ -173,7 +179,7 @@ const styles = StyleSheet.create({
     bottom: spacing.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: radius.full,
+    borderRadius: radius.xs,
     backgroundColor: colors.surface,
   },
   body: { gap: spacing.xs, padding: spacing.md },

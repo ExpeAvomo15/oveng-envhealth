@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
-import { colors, environmentalCategories, radius, screenPadding, spacing } from '@/theme';
+import { colors, environmentalCategories, radius, screenPadding, shadows, spacing } from '@/theme';
 import type { EnvironmentalCategoryName } from '@/lib/database.types';
 
 export type EntityCoverProps = {
@@ -22,15 +21,12 @@ export type EntityCoverProps = {
 /**
  * Portada de la ficha.
  *
- * **Es un marcador, no una foto.** `cover_image_url` va nulo en todo el seed
- * —no se enlazan fotos de terceros y no hay activos propios, decidido en
- * F2.1— así que en vez de dejar un hueco gris se usa el color de la categoría
- * en degradado con su icono grande. Cuando lleguen las imágenes, entra aquí un
- * `<Image>` con esto como respaldo.
- *
- * El degradado acaba en negro translúcido, no en otro color: así los botones y
- * la píldora de valoración se leen encima sea cual sea el color de la categoría,
- * sin tener que medir el contraste de las seis por separado.
+ * `cover_image_url` va nulo en el seed —no se enlazan fotos de terceros,
+ * decidido en F2.1—; las iniciativas de la comunidad pueden traer la suya
+ * (F5.1). Sin foto, desde F5.3, un gris plano con el glifo de la categoría en
+ * su color: el degradado era decoración y Instagram no decora. Los botones y la
+ * píldora son blancos con sombra mínima de overlay, así que se leen sobre la
+ * foto o sobre el gris sin velo.
  */
 export function EntityCover({
   category,
@@ -45,24 +41,18 @@ export function EntityCover({
 
   return (
     <View style={styles.cover}>
-      <LinearGradient
-        colors={[style.color, 'rgba(0,0,0,0.45)']}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={styles.fill}
-      />
-
-      <Ionicons name={style.icon} size={104} color="rgba(255,255,255,0.28)" style={styles.mark} />
       {imageUrl ? (
-        <>
-          <Image source={{ uri: imageUrl }} style={styles.fill} contentFit="cover" transition={150} accessibilityLabel="Foto de portada" />
-          {/* Un velo abajo y arriba: los botones y la píldora se leen sobre cualquier foto. */}
-          <LinearGradient colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.45)']} style={styles.fill} />
-        </>
-      ) : null}
+        <Image source={{ uri: imageUrl }} style={styles.fill} contentFit="cover" transition={150} accessibilityLabel="Foto de portada" />
+      ) : (
+        // Sin foto: gris plano con el glifo de la categoría en su color (F5.3,
+        // sin degradado). El color es el del dato, no decoración.
+        <View style={styles.placeholder}>
+          <Ionicons name={style.icon} size={72} color={style.color} />
+        </View>
+      )}
 
       <View style={styles.topRow}>
-        <CoverButton icon="arrow-back" label="Volver" onPress={onBack} />
+        <CoverButton icon="chevron-back" label="Volver" onPress={onBack} />
         <CoverButton icon="share-outline" label="Compartir" onPress={onShare} />
       </View>
 
@@ -98,7 +88,7 @@ function CoverButton({
   label,
   onPress,
 }: {
-  icon: 'arrow-back' | 'share-outline';
+  icon: 'chevron-back' | 'share-outline';
   label: string;
   onPress: () => void;
 }) {
@@ -108,7 +98,7 @@ function CoverButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.coverButton, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={20} color={colors.text} />
+      <Ionicons name={icon} size={22} color={colors.iconPrimary} />
     </Pressable>
   );
 }
@@ -145,6 +135,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadows.floating,
+  },
+  placeholder: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceMuted,
   },
   ratingPill: {
     flexDirection: 'row',
@@ -157,6 +154,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.full,
     backgroundColor: colors.surface,
+    ...shadows.floating,
   },
   pressed: {
     opacity: 0.7,

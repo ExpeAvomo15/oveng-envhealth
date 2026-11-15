@@ -79,7 +79,7 @@ export const CommentComposer = forwardRef<TextInput, CommentComposerProps>(funct
           hitSlop={8}
           style={({ pressed }) => [styles.send, pressed && styles.pressed]}>
           {sending ? (
-            <ActivityIndicator size="small" color={colors.accent} />
+            <ActivityIndicator size="small" color={colors.icon} />
           ) : (
             <Text variant="bodyStrong" color={empty ? 'textMuted' : 'accent'}>
               Publicar

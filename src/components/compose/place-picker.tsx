@@ -54,8 +54,8 @@ export function PlacePicker({ value, onChange, disabled = false }: PlacePickerPr
   if (value) {
     return (
       <View style={styles.selected}>
-        <Ionicons name="location" size={16} color={colors.accent} />
-        <Text variant="label" color="accent" style={styles.flex} numberOfLines={1}>
+        <Ionicons name="location" size={16} color={colors.iconPrimary} />
+        <Text variant="label" color="text" style={styles.flex} numberOfLines={1}>
           {value.name}
         </Text>
         <Pressable
@@ -78,7 +78,7 @@ export function PlacePicker({ value, onChange, disabled = false }: PlacePickerPr
         accessibilityRole="button"
         accessibilityLabel="Etiquetar un lugar"
         style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}>
-        <Ionicons name="location-outline" size={20} color={colors.accent} />
+        <Ionicons name="location-outline" size={20} color={colors.iconPrimary} />
         <Text variant="label" color="accent">
           Etiquetar un lugar
         </Text>
@@ -114,7 +114,7 @@ export function PlacePicker({ value, onChange, disabled = false }: PlacePickerPr
       </View>
 
       {results === null ? (
-        <ActivityIndicator size="small" color={colors.accent} style={styles.loading} />
+        <ActivityIndicator size="small" color={colors.icon} style={styles.loading} />
       ) : results.length === 0 ? (
         <Text variant="caption" color="textSecondary" style={styles.hint}>
           Ningún lugar de Turismo Verde se llama así.
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    backgroundColor: colors.surfaceMuted,
   },
   panel: {
     gap: spacing.xs,

@@ -13,8 +13,13 @@ import { colors, radius, spacing } from '@/theme';
  * Barra de navegación principal.
  *
  * Las cuatro secciones normales son pestañas; **Crear no lo es**: abre la
- * composición como modal sobre la pestaña actual, así que se dibuja como un
- * botón circular elevado en el centro de la barra.
+ * composición (o la hoja de F5.2) sobre la pestaña actual.
+ *
+ * **F5.3, patrón de Instagram puro:** cinco iconos outline **sin etiquetas**,
+ * el activo relleno y en negro, y Crear como un "+" dentro de un cuadrado
+ * redondeado con contorno. Sustituye la decisión de F0.2c (etiquetas mínimas y
+ * disco verde). La accesibilidad no depende del texto visible: cada pestaña
+ * tiene su nombre accesible (`aria-label` en web).
  *
  * La pestaña activa se deduce de la ruta (`usePathname`) y la navegación se
  * hace con el router de expo-router, en vez de con el estado y los eventos del
@@ -48,17 +53,9 @@ const TABS: readonly TabDefinition[] = [
   { href: '/perfil', label: 'Perfil', icon: 'person' },
 ];
 
-/**
- * Tamaño del disco verde de Crear.
- *
- * En los mockups, Crear **no sobresale de la barra**: ocupa la misma celda que
- * las demás pestañas y se distingue por ser un disco verde con el "+" en
- * blanco, del tamaño de un icono. La versión anterior era un botón flotante de
- * 56 px que asomaba por encima; se cambió al contrastar con
- * docs/design/Infografia_Oveng_2.
- */
-const CREATE_SIZE = 34;
-const BAR_HEIGHT = 60;
+/** El cuadrado de Crear: del tamaño de un icono, como en Instagram. */
+const CREATE_SIZE = 24;
+const BAR_HEIGHT = 50;
 
 export function TabBar() {
   const router = useRouter();
@@ -107,12 +104,9 @@ export function TabBar() {
           // va directo al compositor y dice a qué.
           accessibilityLabel={initiatives && session !== null ? 'Crear' : 'Crear publicación'}
           style={({ pressed }) => [styles.createSlot, pressed && styles.pressed]}>
-          <View style={styles.createDisc}>
-            <Ionicons name="add" size={22} color={colors.textInverse} />
+          <View style={styles.createSquare}>
+            <Ionicons name="add" size={18} color={colors.iconPrimary} />
           </View>
-          <Text variant="micro" color="textSecondary">
-            Crear
-          </Text>
         </Pressable>
 
         <TabItem tab={mapa} pathname={pathname} onPress={go} />
@@ -190,7 +184,7 @@ function SheetOption({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
       <View style={styles.optionIcon}>
-        <Ionicons name={icon} size={22} color={colors.accent} />
+        <Ionicons name={icon} size={24} color={colors.iconPrimary} />
       </View>
       <View style={styles.optionTexts}>
         <Text variant="bodyStrong">{title}</Text>
@@ -198,7 +192,7 @@ function SheetOption({
           {detail}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={18} color={colors.icon} />
     </Pressable>
   );
 }
@@ -227,12 +221,9 @@ function TabItem({
       style={styles.tabItem}>
       <Ionicons
         name={active ? tab.icon : (`${tab.icon}-outline` as const)}
-        size={24}
-        color={active ? colors.accent : colors.textSecondary}
+        size={26}
+        color={colors.iconPrimary}
       />
-      <Text variant="micro" color={active ? 'accent' : 'textSecondary'}>
-        {tab.label}
-      </Text>
     </Pressable>
   );
 }
@@ -269,15 +260,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.background,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   optionIcon: {
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -287,14 +279,12 @@ const styles = StyleSheet.create({
   },
   container: {
     backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
     borderTopColor: colors.border,
   },
   row: {
     flexDirection: 'row',
-    // Por la base, no por el centro: así las cinco etiquetas comparten línea
-    // aunque el botón de crear sea mucho más alto que una pestaña.
-    alignItems: 'flex-end',
+    alignItems: 'center',
     minHeight: BAR_HEIGHT,
     // En pantalla ancha la barra no se estira: sigue el ancho del contenido.
     width: '100%',
@@ -303,25 +293,22 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
+    height: BAR_HEIGHT,
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.xs,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
+    justifyContent: 'center',
   },
   createSlot: {
     flex: 1,
+    height: BAR_HEIGHT,
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.xs,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
+    justifyContent: 'center',
   },
-  createDisc: {
+  createSquare: {
     width: CREATE_SIZE,
     height: CREATE_SIZE,
-    borderRadius: radius.full,
-    backgroundColor: colors.accent,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },

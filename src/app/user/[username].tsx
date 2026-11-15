@@ -183,7 +183,7 @@ export default function PublicProfileScreen() {
     return (
       <Screen scroll={false}>
         <View style={styles.centeredFill}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.icon} />
         </View>
       </Screen>
     );
@@ -211,7 +211,7 @@ export default function PublicProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel="Volver"
             style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-            <Ionicons name="arrow-back" size={22} color={colors.text} />
+            <Ionicons name="chevron-back" size={28} color={colors.iconPrimary} />
           </Pressable>
         }
       />
@@ -248,20 +248,20 @@ export default function PublicProfileScreen() {
             variant={following ? 'tonal' : 'primary'}
             size="sm"
             fullWidth
-            icon={following ? 'checkmark' : 'person-add-outline'}
             loading={busy}
             onPress={toggleFollow}
             style={styles.half}
           />
         )}
         {/*
-          Mensaje al lado de Seguir, con su bocadillo, como en Instagram: la
-          acción se reconoce por el dibujo antes de leerla (F4.6).
+          Mensaje al lado de Seguir, los dos a lo ancho, como en Instagram
+          (F4.6; sin icono desde F5.3). El nombre accesible sigue diciendo
+          "Enviar mensaje".
         */}
         {isOwnProfile ? null : (
           <Button
-            label="Enviar mensaje"
-            icon="chatbubble-ellipses-outline"
+            label="Mensaje"
+            accessibilityLabel="Enviar mensaje"
             variant="tonal"
             size="sm"
             fullWidth
@@ -286,7 +286,7 @@ export default function PublicProfileScreen() {
       ) : (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Ionicons name="bookmark-outline" size={28} color={colors.accent} />
+            <Ionicons name="bookmark-outline" size={28} color={colors.iconPrimary} />
           </View>
           <Text variant="subtitle" style={styles.centered}>
             Guardados
@@ -348,7 +348,8 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.full,
-    backgroundColor: colors.accentTint,
+    borderWidth: 2,
+    borderColor: colors.iconPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xs,

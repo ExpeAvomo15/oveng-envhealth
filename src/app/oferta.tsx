@@ -100,7 +100,7 @@ export default function JobFormScreen() {
     return (
       <Screen scroll={false}>
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.icon} />
         </View>
       </Screen>
     );
