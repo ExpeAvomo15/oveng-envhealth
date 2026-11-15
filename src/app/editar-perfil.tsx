@@ -3,10 +3,11 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Avatar, Button, Callout, Screen, Text, TextField } from '@/components/ui';
+import { Avatar, Button, Callout, ImagePickTarget, Screen, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
 import type { Profile } from '@/lib/database.types';
-import { pickAvatarImage, uploadAvatar } from '@/lib/avatars';
+import { uploadAvatar } from '@/lib/avatars';
+import type { PickedImage } from '@/lib/images';
 import { getMyZone, profileZonesAvailable } from '@/lib/profile-zone';
 import { PROFILE_LIMITS, profileName, updateProfile } from '@/lib/profiles';
 import { colors, radius, spacing } from '@/theme';
@@ -57,26 +58,15 @@ function EditProfileForm({ profile }: { profile: Profile }) {
   const nameEmpty = displayName.trim().length === 0;
   const canSave = !nameEmpty && !bioTooLong && !saving && !uploading;
 
-  async function handlePickAvatar() {
+  /*
+   * La galería se abre **sin** marcar "Subiendo…" (F5.1): si el navegador no
+   * avisa de que se cerró sin elegir (integrados como WhatsApp, iOS antiguos),
+   * el botón se quedaba así para siempre. Desde F5.6 la abre el propio toque
+   * (`ImagePickTarget`) y aquí solo llega la foto ya elegida.
+   */
+  async function handlePickedAvatar(image: PickedImage) {
     if (uploading) return;
     setError(null);
-
-    /*
-     * La galería se abre **sin** marcar "Subiendo…" (F5.1). Antes se marcaba
-     * antes de abrirla, y en web la app solo se entera de que se cerró sin
-     * elegir si el navegador emite `cancel`, que los navegadores integrados
-     * (WhatsApp, Instagram) y los iOS antiguos no emiten: el botón se quedaba
-     * en "Subiendo…" para siempre y, como Guardar espera a la subida, tampoco
-     * se podía guardar la biografía. Ni foto ni bio: lo que reportó el autor.
-     */
-    let image;
-    try {
-      image = await pickAvatarImage();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se ha podido abrir la galería.');
-      return;
-    }
-    if (!image) return;
 
     setUploading(true);
     try {
@@ -135,12 +125,12 @@ function EditProfileForm({ profile }: { profile: Profile }) {
 
       <View style={styles.avatarBlock}>
         {/* Tocar la foto también la cambia, como en Instagram (F5.1). */}
-        <Pressable
-          onPress={handlePickAvatar}
+        <ImagePickTarget
+          onPick={(image) => void handlePickedAvatar(image)}
+          onError={setError}
+          square
           disabled={uploading || saving}
-          accessibilityRole="button"
-          accessibilityLabel="Cambiar la foto de perfil"
-          style={({ pressed }) => pressed && styles.pressed}>
+          accessibilityLabel="Cambiar la foto de perfil">
           <View style={styles.avatarWrap}>
             <Avatar name={profileName(profile)} uri={avatarUrl} size="xl" />
             {uploading ? (
@@ -152,15 +142,19 @@ function EditProfileForm({ profile }: { profile: Profile }) {
           <View style={styles.cameraBadge}>
             <Ionicons name="camera" size={16} color={colors.textInverse} />
           </View>
-        </Pressable>
+        </ImagePickTarget>
 
-        <Button
-          label={uploading ? 'Subiendo…' : 'Cambiar foto'}
-          variant="ghost"
-          onPress={handlePickAvatar}
+        <ImagePickTarget
+          onPick={(image) => void handlePickedAvatar(image)}
+          onError={setError}
+          square
           disabled={uploading || saving}
-          style={styles.centerSelf}
-        />
+          accessibilityLabel="Cambiar foto"
+          style={styles.changePhoto}>
+          <Text variant="label" color="accent">
+            {uploading ? 'Subiendo…' : 'Cambiar foto'}
+          </Text>
+        </ImagePickTarget>
       </View>
 
       <View style={styles.form}>
@@ -305,6 +299,11 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
+  },
+  changePhoto: {
+    alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   centerSelf: {
     alignSelf: 'center',

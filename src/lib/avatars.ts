@@ -1,5 +1,4 @@
 import {
-  pickImage,
   shrinkToJpeg,
   storagePathFromPublicUrl,
   uploadImage,
@@ -18,10 +17,6 @@ const JPEG_QUALITY = 0.8;
 
 export type { PickedImage };
 
-/** Abre la galería con recorte cuadrado. `null` si se cancela. */
-export function pickAvatarImage(): Promise<PickedImage | null> {
-  return pickImage({ square: true });
-}
 
 /**
  * Sube el avatar y devuelve su URL pública.

@@ -355,6 +355,25 @@ funcionalidad nueva.
       `verify:f43` con `token_hash` falso rechazado por Supabase y
       `verify:all` con 22 de 23 a la primera y `f14` en verde tras arreglarla.
 
+- [x] **F5.7 fotos que se pueden poner, y el compositor a lo Instagram** —
+      el autor no podía añadir una imagen a una publicación desde el móvil.
+      **Causa:** en web, `expo-image-picker` espera a un permiso y abre un
+      `<input>` con `display: none` mediante un clic **por código**; Safari de
+      iPhone y los navegadores de WhatsApp e Instagram lo bloquean en
+      silencio, y Chromium no, así que las pruebas pasaban. Reproducido contra
+      la demo publicada bloqueando esas aperturas: el toque no abría nada.
+      **Arreglo:** `ImagePickTarget`, un `<label>` con su `<input
+      type="file">`: abre la galería el propio toque. Para la publicación, la
+      portada de una iniciativa y la foto de perfil (que tenía el mismo fallo).
+      **Compositor a lo Instagram:** la foto primero, en un hueco **cuadrado**
+      a todo el ancho —el mismo recorte que en el feed—, «Cambiar imagen»
+      debajo, la × encima y el texto como pie; sin teclado al abrir. Un
+      formato ilegible (HEIC en Chrome) se dice al elegirlo. `verify:f14`
+      bloquea ahora las aperturas por código, como Safari, y comprueba hueco y
+      vista previa cuadrados; `f14`, `f13` y `mvp` en verde, y la portada y el
+      avatar con una sonda local que no crea nada (`f51`/`f54` crean
+      iniciativas, que sin la clave quedarían a la vista).
+
 ## Backlog post-demo
 
 Todo lo que se dejó fuera **a propósito**, agrupado y sin repetir. Nada de esto
@@ -394,6 +413,9 @@ se conoce y a la que el autor conoce—; no se puede abrir a desconocidos sin es
 
 Fuera de esta lista, y sin prisa: imágenes y grupos.
 
+- **Publicar solo una foto, sin texto** (F5.7), como en Instagram: hoy
+  `posts.content` exige al menos un carácter y la app lo dice al elegir la
+  foto. Una migración (`017`) que lo permita si hay `image_url`.
 - **Recordatorios por email y push** (F5.2): la base ya tiene
   `sync_all_reminders()` para pg_cron; falta el SMTP (Resend con dominio) y la
   PWA con service worker. Hoy los avisos van solo a la campana.

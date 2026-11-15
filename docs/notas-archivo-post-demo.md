@@ -6,6 +6,58 @@ conservan íntegras y no se editan. Se enlaza, **nunca se importa con `@`**.
 
 ---
 
+## 2026-11-15 — F5.5: compartir con marca, tarjetas OVENG
+
+Encargo del autor, con las decisiones tomadas: compartir genera una
+**imagen-tarjeta** con marca y el enlace va con ella; vídeo y marca de agua de
+salida, a la fase 2. Prerrequisito: la `016` aplicada. **Comprobado contra la
+base antes de empezar**: una iniciativa sin lugar la rechaza
+`entities_community_place` (la sonda dejó una cuenta `probe016-…@ovengtest.dev`,
+que borra la próxima limpieza con la clave).
+
+### Decisiones
+
+- **La tarjeta se dibuja al abrir la vista previa, no al pulsar Compartir.**
+  Safari solo abre la hoja del sistema si `navigator.share` se llama dentro
+  del gesto; cargar la foto y dibujar entre medias lo rompería. Por eso
+  «Compartir tarjeta» abre una vista previa con el formato a elegir, y
+  «Compartir imagen» ya tiene el archivo. Cada formato se dibuja una vez.
+- **El enlace va en el `text`, no en `url`**: varias apps descartan el campo
+  `url` cuando llega con un archivo.
+- **«Te invita» es de quien comparte.** Si comparte quien organiza, «@ella
+  organiza»; otra persona con cuenta, «@tú te invita»; sin cuenta, «Organiza
+  @ella». El criterio de cierre pedía «mi @».
+- **El anuncio de una iniciativa comparte la iniciativa**: su tarjeta y el
+  enlace a la **ficha**, que es donde la gente se une. «Enviar por mensaje»
+  sigue enviando el post.
+- **Sin foto, fondo de marca plano**: el verde y la tortuga-O blanca, sin
+  degradado (regla 1 de F5.3). Si la foto no se deja leer (CORS), igual.
+- **La URL de la tarjeta, entera**, en dos líneas si hace falta y partida por
+  `/` o `-`. Cortarla con «…» quitaba el camino de vuelta: en producción,
+  `expeavomo15.github.io/oveng-envhealth/entidad/<slug>` no cabe en una línea.
+- **JPEG al 90 %**: 50–230 KB por tarjeta, frente a varios MB en PNG con foto.
+- **Solo web**: la hoja ofrece la tarjeta donde hay canvas. En nativo,
+  backlog.
+- **OG**: lo que Pages permite es la imagen genérica, ahora el lockup a
+  1200×630 con `summary_large_image`. Las de cada iniciativa, con el servidor.
+
+### Comprobado
+
+- `verify:f55` contra la base real; las ocho tarjetas guardadas tal cual en
+  `docs/verificacion/f55/`, con la foto medida por píxel (naranja en la
+  iniciativa, azul en el post) y el logo contado en el pie.
+- En la revisión a ojo salieron dos fallos que la prueba no veía: «@anate
+  invita» (el corte de línea se comía el espacio) y la URL partida en mitad de
+  una palabra. Arreglados.
+- `verify:all` con 23: **21 a la primera**. `f15` y `mvp` fallaron, y era
+  culpa de `verify:f55`: no borraba sus publicaciones y, sin la clave de
+  servicio, cinco pasadas dejaron 17 posts de la última hora encima del feed
+  «Para ti», por delante de lo que esas dos siembran con 45–100 minutos de
+  antigüedad. Ahora `f55` borra lo suyo al terminar, las 17 se borraron
+  entrando con sus cuentas, y `f55`, `f15` y `mvp` pasan seguidas.
+- **Lección**: una verificación que publica tiene que borrar sus publicaciones
+  ella misma, sin esperar a la clave de servicio, como hacen `f15` y `mvp`.
+
 ## 2026-11-15 — F5.4: iniciativas con «Unirme», anuncio en el feed y perfil
 
 Encargo del autor, con sus decisiones de producto ya tomadas: con una

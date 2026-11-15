@@ -1,5 +1,5 @@
 import type { Post } from './database.types';
-import { pickImage, shrinkToJpeg, uploadImage, type PickedImage } from './images';
+import { shrinkToJpeg, uploadImage, type PickedImage } from './images';
 import { parseHashtags } from './hashtags';
 import { supabase } from './supabase';
 
@@ -22,10 +22,6 @@ export const POST_COUNTER_THRESHOLD = 400;
 
 export type { PickedImage };
 
-/** Abre la galería sin recorte: la foto se publica con su encuadre. */
-export function pickPostImage(): Promise<PickedImage | null> {
-  return pickImage();
-}
 
 /** Reduce, sube a `post-images/{uid}/` y devuelve la URL pública. */
 export async function uploadPostImage(userId: string, image: PickedImage): Promise<string> {

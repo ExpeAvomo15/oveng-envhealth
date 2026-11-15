@@ -8,6 +8,7 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Callout, type CalloutProps, type CalloutTone } from './callout';
 export { Card, type CardProps } from './card';
 export { Divider } from './divider';
+export { ImagePickTarget, type ImagePickTargetProps } from './image-pick-target';
 export { Screen, type ScreenProps } from './screen';
 export { Text, type TextProps } from './text';
 export { TextField, type TextFieldProps } from './text-field';

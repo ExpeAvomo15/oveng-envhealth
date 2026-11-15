@@ -129,6 +129,32 @@ const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
   locale: 'es-ES',
+  hasTouch: true,
+  isMobile: true,
+});
+// Como Safari de iPhone y los navegadores de WhatsApp e Instagram (F5.6): un
+// `<input type="file">` abierto **por código** (`click()` o un clic sintético)
+// no abre la galería. Chromium sí lo deja, y por eso esta prueba pasaba
+// mientras en un iPhone «Añadir imagen» no hacía nada. Solo vale el toque.
+await context.addInitScript(() => {
+  const isFile = (el) => el instanceof HTMLInputElement && el.type === 'file';
+  window.__blockedFileClicks = 0;
+  const click = HTMLElement.prototype.click;
+  HTMLElement.prototype.click = function () {
+    if (isFile(this)) {
+      window.__blockedFileClicks += 1;
+      return;
+    }
+    return click.call(this);
+  };
+  const dispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function (event) {
+    if (isFile(this) && event.type === 'click') {
+      window.__blockedFileClicks += 1;
+      return false;
+    }
+    return dispatch.call(this, event);
+  };
 });
 const page = await context.newPage();
 const shot = (name) => page.screenshot({ path: join(SHOTS, `${name}.png`) });
@@ -284,14 +310,32 @@ try {
   await page.getByLabel('Texto de la publicación').fill('Jornada de limpieza en la ribera #Agua');
   await page.waitForTimeout(500);
 
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 15000 }),
-    page.getByText('Añadir imagen', { exact: true }).first().click(),
-  ]);
-  await chooser.setFiles(photoPath);
+  // La foto primero, cuadrada, como en el feed (F5.6).
+  {
+    const tile = await page.getByRole('button', { name: 'Añadir imagen' }).first().boundingBox();
+    if (tile && Math.abs(tile.width - tile.height) < 2 && tile.width > 300) ok(`el hueco de la foto es cuadrado y ancho (${Math.round(tile.width)} px), como en el feed`);
+    else bad(`el hueco de la foto no es cuadrado: ${JSON.stringify(tile)}`);
+  }
+  let chooser = null;
+  try {
+    [chooser] = await Promise.all([
+      page.waitForEvent('filechooser', { timeout: 8000 }),
+      page.getByText('Añadir imagen', { exact: true }).first().tap(),
+    ]);
+    ok('un toque abre la galería aunque se bloquee abrirla por código (como Safari en iPhone)');
+  } catch {
+    const blocked = await page.evaluate(() => window.__blockedFileClicks);
+    bad(`tocar «Añadir imagen» no abre la galería (${blocked} apertura(s) por código bloqueada(s), como haría Safari)`);
+  }
+  if (chooser) await chooser.setFiles(photoPath);
   await page.waitForTimeout(2500);
 
   await expectVisible('Cambiar imagen', 'la vista previa aparece con opción de cambiarla');
+  {
+    const preview = await page.locator('[aria-label="Imagen de la publicación"], img[alt="Imagen de la publicación"]').first().boundingBox().catch(() => null);
+    if (preview && Math.abs(preview.width - preview.height) < 2) ok('la vista previa es cuadrada, igual que se verá en el feed');
+    else bad(`la vista previa no es cuadrada: ${JSON.stringify(preview)}`);
+  }
   await shot('18-compositor-imagen');
 
   await page.getByText('Publicar', { exact: true }).first().click();

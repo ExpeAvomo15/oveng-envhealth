@@ -2,17 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { PlacePicker } from '@/components/compose';
-import { Avatar, Button, Callout, Screen, Text } from '@/components/ui';
+import { Avatar, Button, Callout, ImagePickTarget, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
 import { refreshFeed } from '@/hooks/use-feed';
 import type { EntityResult } from '@/lib/entities';
 import { parseHashtags } from '@/lib/hashtags';
 import {
   createPost,
-  pickPostImage,
   POST_COUNTER_THRESHOLD,
   POST_MAX_LENGTH,
   uploadPostImage,
@@ -94,19 +93,11 @@ export default function CreatePostScreen() {
     }
   }
 
-  async function handlePickImage() {
+  function handlePickedImage(picked: PickedImage) {
     setError(null);
     setImageFailed(false);
-
-    try {
-      const picked = await pickPostImage();
-      if (picked) {
-        setImage(picked);
-        setUploadedImageUrl(null);
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se ha podido abrir la galería.');
-    }
+    setImage(picked);
+    setUploadedImageUrl(null);
   }
 
   function removeImage() {
@@ -177,7 +168,10 @@ export default function CreatePostScreen() {
         />
       </View>
 
-      <View style={styles.body}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled">
         {profile ? (
           <View style={styles.author}>
             <Avatar name={profileName(profile)} uri={profile.avatar_url} size="md" />
@@ -190,6 +184,63 @@ export default function CreatePostScreen() {
           </View>
         ) : null}
 
+        {/*
+          La foto primero y cuadrada, como en Instagram (F5.6): es lo que se ve
+          en el feed, recortada igual. Tocar el hueco abre la galería; con foto,
+          «Cambiar imagen» debajo y la × para quitarla.
+        */}
+        {image ? (
+          <View style={styles.photoBlock}>
+            <View style={styles.photo}>
+              <Image
+                source={{ uri: image.uri }}
+                style={styles.photoImage}
+                contentFit="cover"
+                accessibilityLabel="Imagen de la publicación"
+              />
+              {publishing && !uploadedImageUrl ? (
+                <View style={styles.photoBusy}>
+                  <ActivityIndicator color={colors.textInverse} />
+                </View>
+              ) : (
+                <Pressable
+                  onPress={removeImage}
+                  accessibilityRole="button"
+                  accessibilityLabel="Quitar imagen"
+                  style={({ pressed }) => [styles.removeImage, pressed && styles.pressed]}>
+                  <Ionicons name="close" size={18} color={colors.textInverse} />
+                </Pressable>
+              )}
+            </View>
+            <ImagePickTarget
+              onPick={handlePickedImage}
+              onError={setError}
+              disabled={publishing}
+              accessibilityLabel="Cambiar imagen"
+              style={styles.change}>
+              <Ionicons name="images-outline" size={20} color={colors.iconPrimary} />
+              <Text variant="label" color="accent">
+                Cambiar imagen
+              </Text>
+            </ImagePickTarget>
+          </View>
+        ) : (
+          <ImagePickTarget
+            onPick={handlePickedImage}
+            onError={setError}
+            disabled={publishing}
+            accessibilityLabel="Añadir imagen"
+            style={styles.photoEmpty}>
+            <Ionicons name="images-outline" size={44} color={colors.icon} />
+            <Text variant="bodyStrong" color="accent">
+              Añadir imagen
+            </Text>
+            <Text variant="caption" color="textSecondary">
+              Opcional. Se verá cuadrada en el feed, como aquí.
+            </Text>
+          </ImagePickTarget>
+        )}
+
         <TextInput
           ref={inputRef}
           value={content}
@@ -201,7 +252,6 @@ export default function CreatePostScreen() {
           placeholder="¿Qué está pasando en tu entorno?"
           placeholderTextColor={colors.textMuted}
           multiline
-          autoFocus
           // Crece con el texto en vez de hacer scroll dentro de una caja fija.
           onContentSizeChange={(event) =>
             setInputHeight(Math.max(INPUT_MIN_HEIGHT, event.nativeEvent.contentSize.height))
@@ -214,17 +264,24 @@ export default function CreatePostScreen() {
           accessibilityLabel="Texto de la publicación"
         />
 
+        {image && content.trim().length === 0 ? (
+          <Text variant="caption" color="textSecondary">
+            Escribe unas palabras para acompañar la foto: es lo que permite publicar.
+          </Text>
+        ) : null}
+
+        {content.length >= POST_COUNTER_THRESHOLD ? (
+          <Text variant="label" color={counterColor} style={styles.counter}>
+            {remaining}
+          </Text>
+        ) : null}
+
         {/*
           Las etiquetas son una lista, y se anuncian como tal: sin rol, un
           lector de pantalla las lee como texto suelto pegado al final del
-          campo. Cada ficha lleva además su propio nombre accesible, que es lo
-          que permite apuntar a una etiqueta concreta en vez de buscar su texto
-          por la pantalla — el texto "#etiqueta" se pinta en dos nodos (el "#" y
-          el nombre) y buscarlo como cadena es frágil.
-
-          Se usa `role` y no `accessibilityRole` porque "listitem" solo existe
-          en el prop ARIA: el tipo AccessibilityRole de React Native tiene
-          "list" pero no "listitem".
+          campo. Cada ficha lleva además su propio nombre accesible. Se usa
+          `role` y no `accessibilityRole` porque "listitem" solo existe en el
+          prop ARIA.
         */}
         {hashtags.length > 0 ? (
           <View style={styles.hashtags} role="list" accessibilityLabel="Etiquetas detectadas">
@@ -235,19 +292,6 @@ export default function CreatePostScreen() {
                 </Text>
               </View>
             ))}
-          </View>
-        ) : null}
-
-        {image ? (
-          <View style={styles.preview}>
-            <Image source={{ uri: image.uri }} style={styles.previewImage} contentFit="cover" />
-            <Pressable
-              onPress={removeImage}
-              accessibilityRole="button"
-              accessibilityLabel="Quitar imagen"
-              style={({ pressed }) => [styles.removeImage, pressed && styles.pressed]}>
-              <Ionicons name="close" size={18} color={colors.textInverse} />
-            </Pressable>
           </View>
         ) : null}
 
@@ -270,31 +314,7 @@ export default function CreatePostScreen() {
         <PlacePicker value={place} onChange={setPlace} disabled={publishing} />
 
         {error ? <Callout tone="error">{error}</Callout> : null}
-      </View>
-
-      <View style={styles.footer}>
-        <Pressable
-          onPress={handlePickImage}
-          disabled={publishing}
-          accessibilityRole="button"
-          accessibilityLabel="Añadir imagen"
-          style={({ pressed }) => [styles.attach, pressed && styles.pressed]}>
-          {publishing && image && !uploadedImageUrl ? (
-            <ActivityIndicator size="small" color={colors.icon} />
-          ) : (
-            <Ionicons name="image-outline" size={22} color={colors.iconPrimary} />
-          )}
-          <Text variant="label" color="accent">
-            {image ? 'Cambiar imagen' : 'Añadir imagen'}
-          </Text>
-        </Pressable>
-
-        {content.length >= POST_COUNTER_THRESHOLD ? (
-          <Text variant="label" color={counterColor}>
-            {remaining}
-          </Text>
-        ) : null}
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
@@ -315,10 +335,13 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.6,
   },
-  body: {
+  scroll: {
     flex: 1,
+  },
+  body: {
     gap: spacing.md,
     paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
   },
   author: {
     flexDirection: 'row',
@@ -342,14 +365,49 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  preview: {
-    borderRadius: radius.lg,
-    overflow: 'hidden',
+  photoBlock: {
+    gap: spacing.xs,
   },
-  previewImage: {
+  photo: {
     width: '100%',
-    height: 220,
+    aspectRatio: 1,
+    borderRadius: radius.md,
+    overflow: 'hidden',
     backgroundColor: colors.surfaceMuted,
+  },
+  photoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  photoBusy: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  photoEmpty: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    padding: spacing.lg,
+  },
+  change: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    alignSelf: 'flex-start',
+  },
+  counter: {
+    alignSelf: 'flex-end',
   },
   removeImage: {
     position: 'absolute',
@@ -369,19 +427,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  attach: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
   },
 });

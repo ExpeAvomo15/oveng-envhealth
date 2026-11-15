@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Callout, Screen, Text, TextField } from '@/components/ui';
+import { Button, Callout, ImagePickTarget, Screen, Text, TextField } from '@/components/ui';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
@@ -27,7 +27,6 @@ import {
   type InitiativeDraft,
 } from '@/lib/initiatives';
 import { countdown, formatEventDate, fromInputs, toDayInput, toTimeInput } from '@/lib/dates';
-import { pickPostImage } from '@/lib/posts';
 import { colors, environmentalCategories, radius, spacing } from '@/theme';
 
 type Zone = InitiativeDraft['place'];
@@ -125,15 +124,6 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
   // al pegarlo, no solo al pulsar Crear.
   const linkPasted = hasLink(`${name} ${description}`);
   const today = toDayInput(new Date());
-
-  async function pickCover() {
-    try {
-      const picked = await pickPostImage();
-      if (picked) setCover(picked);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se ha podido abrir la galería.');
-    }
-  }
 
   async function save() {
     if (saving) return;
@@ -341,13 +331,16 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
               accessibilityLabel="Foto de la iniciativa"
             />
           ) : null}
-          <Button
-            label={cover || editing?.cover_image_url ? 'Cambiar foto' : 'Añadir foto'}
-            variant="secondary"
-            size="sm"
-            icon="image-outline"
-            onPress={pickCover}
-          />
+          <ImagePickTarget
+            onPick={setCover}
+            onError={setError}
+            accessibilityLabel={cover || editing?.cover_image_url ? 'Cambiar foto' : 'Añadir foto'}
+            style={styles.pickCover}>
+            <Ionicons name="image-outline" size={18} color={colors.text} />
+            <Text variant="label" color="text">
+              {cover || editing?.cover_image_url ? 'Cambiar foto' : 'Añadir foto'}
+            </Text>
+          </ImagePickTarget>
         </View>
 
         <View style={styles.note}>
@@ -439,6 +432,16 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  pickCover: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
   },
   cover: {
     width: '100%',
