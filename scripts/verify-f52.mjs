@@ -225,25 +225,43 @@ async function simulate(page, { zone = null, joined = false } = {}) {
   return state;
 }
 
+let migrated = false;
 try {
-  // === 1. Base real, sin las migraciones ================================================
-  step('1. Contra la base real: sin 011–015 no se ofrece nada que fallaría');
+  // === 1. Base real: con o sin las migraciones =========================================
+  // Hasta el día de migraciones, sin 011–015 la app no ofrecía nada que fallaría.
+  // Con ellas aplicadas, lo nuevo tiene que aparecer de verdad, sin simular.
+  const { error: noTables } = await me.from('initiative_participants').select('entity_id').limit(1);
+  migrated = !noTables;
+  step(`1. Contra la base real, ${migrated ? 'CON' : 'sin'} las migraciones 011–015`);
   {
     const { context, page } = await newPage();
     await login(page);
     await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
-    await visible(page.getByRole('button', { name: 'Crear publicación' })).click();
     await page.waitForTimeout(1500);
-    if (route(page) === '/crear') ok('el «+» va directo al compositor: no hay hoja con «Iniciativa»');
-    else bad(`el «+» lleva a ${route(page)}`);
-    await page.goto(`${origin}/buscar`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1500);
-    if ((await page.getByLabel('Iniciativas cerca de ti').count()) === 0) ok('ni «Iniciativas cerca de ti»');
-    else bad('aparece «Iniciativas cerca de ti» sin la 012');
-    await page.goto(`${origin}/editar-perfil`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1500);
-    if ((await page.getByRole('button', { name: /Tu zona|Elegir tu zona/ }).count()) === 0) ok('ni «Tu zona» en Editar perfil');
-    else bad('se ofrece «Tu zona» sin la 015');
+    if (migrated) {
+      await visible(page.getByRole('button', { name: 'Crear', exact: true })).click();
+      await page.waitForTimeout(800);
+      if ((await seen(page.getByRole('button', { name: 'Crear publicación' }), 5000)) && (await seen(page.getByRole('button', { name: 'Crear iniciativa' }), 3000))) {
+        ok('el «+» ofrece Publicación e Iniciativa, sin simular nada');
+      } else bad('con las migraciones, el «+» no ofrece las dos opciones');
+      await page.goto(`${origin}/editar-perfil`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      if (await seen(page.getByRole('button', { name: /Tu zona|Elegir tu zona/ }), 5000)) ok('y Editar perfil ofrece «Tu zona»');
+      else bad('con la 015, Editar perfil no ofrece «Tu zona»');
+    } else {
+      await visible(page.getByRole('button', { name: 'Crear publicación' })).click();
+      await page.waitForTimeout(1500);
+      if (route(page) === '/crear') ok('el «+» va directo al compositor: no hay hoja con «Iniciativa»');
+      else bad(`el «+» lleva a ${route(page)}`);
+      await page.goto(`${origin}/buscar`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      if ((await page.getByLabel('Iniciativas cerca de ti').count()) === 0) ok('ni «Iniciativas cerca de ti»');
+      else bad('aparece «Iniciativas cerca de ti» sin la 012');
+      await page.goto(`${origin}/editar-perfil`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      if ((await page.getByRole('button', { name: /Tu zona|Elegir tu zona/ }).count()) === 0) ok('ni «Tu zona» en Editar perfil');
+      else bad('se ofrece «Tu zona» sin la 015');
+    }
     await context.close();
   }
 
@@ -441,7 +459,13 @@ try {
 }
 
 console.log('\n' + '─'.repeat(64));
-console.log(failures > 0 ? `RESULTADO: ${failures} fallo(s).` : 'RESULTADO: todo lo verificable sin las migraciones 012–015, correcto.');
+console.log(
+  failures > 0
+    ? `RESULTADO: ${failures} fallo(s).`
+    : migrated
+      ? 'RESULTADO: correcto. Con las migraciones aplicadas, el «+» y «Tu zona» de verdad; el resto de pasos, simulado.'
+      : 'RESULTADO: todo lo verificable sin las migraciones 012–015, correcto.',
+);
 console.log('Pendiente del día de migraciones: docs/DIA_DE_MIGRACIONES.md.');
 console.log(`Capturas en ${SHOTS.replace(ROOT + '/', '')}/`);
 await finishTestRun(failures > 0 ? 1 : 0);

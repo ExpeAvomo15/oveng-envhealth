@@ -52,9 +52,13 @@ if (failures > 0) {
 // --- 2. Seed -------------------------------------------------------------------
 step('2. Contenido cargado');
 
-const { data: entities, error: entitiesError } = await anon
-  .from('entities')
-  .select('id, slug, name, type, category, country, lat, lng, verified');
+// Desde la 011 la comunidad crea iniciativas: este script comprueba el
+// contenido CURADO del seed, así que se queda solo con él. Curado es sin dueña
+// (`created_by` nulo) y sin fecha (`starts_at` nulo: las del seed no son
+// eventos). Sin la 011/012 esas columnas no existen y todo es curado.
+const COLS = 'id, slug, name, type, category, country, lat, lng, verified';
+let { data: all, error: entitiesError } = await anon.from('entities').select(`${COLS}, created_by, starts_at`);
+if (entitiesError?.code === '42703') ({ data: all, error: entitiesError } = await anon.from('entities').select(COLS));
 
 if (entitiesError) {
   bad(`no se han podido leer las entidades: ${entitiesError.message}`);
@@ -64,6 +68,19 @@ if (entitiesError) {
 // Sin contenido no hay nada que comprobar, y los apartados de abajo dan por
 // hecho que Monte Alén existe. Se corta aquí con el motivo real en vez de
 // estrellarse más adelante con un "cannot read properties of null".
+const isCommunity = (e) => Boolean(e.created_by) || Boolean(e.starts_at);
+const entities = all.filter((e) => !isCommunity(e));
+const community = all.filter(isCommunity);
+if (community.length > 0) info(`${community.length} iniciativa(s) de la comunidad, fuera de las comprobaciones del seed`);
+
+// Una iniciativa de la comunidad sin dueña es la que queda al borrar la cuenta
+// que la creó (`on delete set null` de la 011). Si es de una prueba, es
+// residuo que la limpieza ya no deja (scripts/lib/test-users.mjs) y se borra
+// a mano: ver docs/DIA_DE_MIGRACIONES.md.
+for (const orphan of community.filter((e) => !e.created_by)) {
+  bad(`${orphan.slug}: iniciativa de la comunidad sin dueña (su cuenta se borró)`);
+}
+
 if (entities.length === 0) {
   bad('la tabla "entities" está vacía — el seed no se ha ejecutado');
   console.log('\nEjecuta el seed (sin --dry-run, que no escribe nada):');
@@ -125,7 +142,7 @@ for (const entity of entities) {
   }
 }
 
-if (fueraDeCaja === 0) ok(`las ${entities.length} entidades caen dentro de su país`);
+if (fueraDeCaja === 0) ok(`las ${entities.length} entidades curadas caen dentro de su país`);
 
 // --- 4. Métricas leídas de los mockups -------------------------------------------
 step('4. Métricas (exactas según los mockups)');

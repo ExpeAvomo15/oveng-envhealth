@@ -51,20 +51,27 @@ const anon = createClient(url, anonKey, { auth: { persistSession: false } });
 // --- 1. Requisitos ------------------------------------------------------------
 step('1. Requisitos: entidades con coordenadas');
 
-const { data: entities, error } = await anon
-  .from('entities')
-  .select('id, slug, name, type, category, description, location_name, lat, lng');
+// Desde la 011 también hay iniciativas de la comunidad. El mapa pinta toda
+// entidad CON coordenadas; las curadas tienen que tenerlas todas.
+const COLS = 'id, slug, name, type, category, description, location_name, lat, lng';
+let { data: all, error } = await anon.from('entities').select(`${COLS}, created_by, starts_at`);
+if (error?.code === '42703') ({ data: all, error } = await anon.from('entities').select(COLS));
 
-if (error || !entities?.length) {
+if (error || !all?.length) {
   bad(`no se pueden leer las entidades: ${error?.message ?? 'ninguna'}`);
   process.exit(1);
 }
 
-ok(`${entities.length} entidades`);
+const hasCoords = (e) => e.lat !== null && e.lng !== null;
+const curated = all.filter((e) => !e.created_by && !e.starts_at);
+const entities = all.filter(hasCoords);
+ok(`${all.length} entidades, ${entities.length} con coordenadas (las que van al mapa)`);
 
-const sinCoordenadas = entities.filter((e) => e.lat === null || e.lng === null);
-if (sinCoordenadas.length === 0) ok('todas tienen coordenadas: todas pueden ir al mapa');
-else bad(`${sinCoordenadas.length} sin coordenadas: no saldrían`);
+const sinCoordenadas = curated.filter((e) => !hasCoords(e));
+if (sinCoordenadas.length === 0) ok('todas las curadas tienen coordenadas: todas pueden ir al mapa');
+else bad(`${sinCoordenadas.length} curada(s) sin coordenadas: no saldrían`);
+const communityNoPlace = all.filter((e) => (e.created_by || e.starts_at) && !hasCoords(e)).length;
+if (communityNoPlace > 0) info(`${communityNoPlace} iniciativa(s) de la comunidad sin coordenadas (creadas por API en verify:f51): no van al mapa`);
 
 const porCategoria = entities.reduce((acc, e) => ({ ...acc, [e.category]: (acc[e.category] ?? 0) + 1 }), {});
 info(

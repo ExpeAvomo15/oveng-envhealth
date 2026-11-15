@@ -77,6 +77,15 @@ export async function deleteTestUser(admin, user) {
       if (!error) files += data.length;
     }
   }
+  // Las iniciativas que creó (011) NO caen con la cuenta: `created_by` es
+  // `on delete set null`, y sin dueña quedarían como si fueran contenido
+  // curado. Se borran antes, y con ellas caen sus administradoras,
+  // participantes y recordatorios. Sin la 011 la columna no existe: nada que
+  // borrar.
+  const { error: entitiesError } = await admin.from('entities').delete().eq('created_by', user.id);
+  if (entitiesError && entitiesError.code !== '42703') {
+    return { ok: false, error: `iniciativas: ${entitiesError.message}`, files };
+  }
   const { error } = await admin.auth.admin.deleteUser(user.id);
   return { ok: !error, error: error?.message ?? null, files };
 }

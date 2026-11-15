@@ -21,6 +21,7 @@ import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { skipZonePrompt } from './lib/zone-prompt.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
@@ -205,13 +206,17 @@ try {
   ok('el mapa carga sin cuenta');
 
   const markers = visitor.getByRole('button', { name: /, en el mapa$/ });
+  // El mapa pinta toda entidad con coordenadas (desde la 011, una iniciativa
+  // creada por API puede no tenerlas).
   const { count: totalEntities } = await anon
     .from('entities')
-    .select('*', { count: 'exact', head: true });
+    .select('*', { count: 'exact', head: true })
+    .not('lat', 'is', null)
+    .not('lng', 'is', null);
   {
     const shown = await markers.count();
-    if (shown === totalEntities) ok(`están las ${shown} entidades en el mapa`);
-    else bad(`hay ${shown} marcadores y ${totalEntities} entidades`);
+    if (shown === totalEntities) ok(`están las ${shown} entidades con coordenadas en el mapa`);
+    else bad(`hay ${shown} marcadores y ${totalEntities} entidades con coordenadas`);
   }
   await shot(visitor, 'mapa');
 
@@ -220,7 +225,8 @@ try {
   const { count: enBiodiversidad } = await anon
     .from('entities')
     .select('*', { count: 'exact', head: true })
-    .eq('category', 'biodiversidad');
+    .eq('category', 'biodiversidad')
+    .not('lat', 'is', null);
 
   // Desde F4.3 la leyenda elige una capa: quedan solo sus marcadores.
   await visitor.getByRole('radio', { name: 'Capa Biodiversidad' }).click();
@@ -360,6 +366,8 @@ try {
   await shot(page, 'registro');
   await page.getByText('Crear cuenta', { exact: true }).last().click();
   await page.waitForTimeout(4500);
+  // F5.2 (015): tras registrarse se pregunta «¿Dónde estás?»; se salta con «Ahora no».
+  if (await skipZonePrompt(page)) ok('tras registrarse pregunta «¿Dónde estás?», que se puede saltar');
 
   if (route(page) === '/') ok('tras registrarse se entra al feed');
   else bad(`tras registrarse la ruta es ${route(page)}`);

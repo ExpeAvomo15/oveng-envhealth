@@ -21,6 +21,7 @@ import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { skipZonePrompt } from './lib/zone-prompt.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
@@ -210,6 +211,9 @@ try {
     await shot('03-confirmar-email');
     throw new Error('sesión no iniciada');
   }
+
+  // F5.2 (015): tras registrarse se pregunta «¿Dónde estás?»; se salta con «Ahora no».
+  if (await skipZonePrompt(page)) ok('tras registrarse pregunta «¿Dónde estás?» y se puede saltar');
 
   // --- Secciones -------------------------------------------------------------
   step('4. Las 5 secciones');

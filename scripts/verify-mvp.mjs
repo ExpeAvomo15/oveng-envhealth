@@ -23,6 +23,7 @@ import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { skipZonePrompt } from './lib/zone-prompt.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
@@ -257,6 +258,8 @@ try {
 
   await page.getByText('Crear cuenta', { exact: true }).last().click();
   await page.waitForTimeout(4000);
+  // F5.2 (015): tras registrarse se pregunta «¿Dónde estás?»; se salta con «Ahora no».
+  if (await skipZonePrompt(page)) ok('tras registrarse pregunta «¿Dónde estás?» y «Ahora no» sigue al feed');
   // "Para ti" trae todas las publicaciones del proyecto, así que no se
   // comprueba que esté vacío: se comprueba que se ha entrado.
   await expectVisible('Para ti', 'tras registrarse se entra directamente al feed');

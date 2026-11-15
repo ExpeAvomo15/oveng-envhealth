@@ -59,6 +59,57 @@ npm run verify:f52
 npm run verify:all
 ```
 
+## Hecho el 2026-11-15
+
+El autor aplicó de la `010` a la `015`. Comprobado desde la app con la clave
+publicable: existen `entities.created_by` y `starts_at`, `initiative_participants`,
+`notifications.entity_id`, `profile_zones`, `public_profile_zones` y las dos
+funciones de recordatorio (responden «permission denied» sin cuenta, que es lo
+que la `014` quiere). La `010` no se ve con esa clave: se comprueba en el SQL
+Editor con la consulta de abajo.
+
+```sql
+-- 010: debe devolver 5 filas (el trigger y los cuatro topes)
+select 'trigger' as tipo, tgname as nombre from pg_trigger
+ where tgrelid = 'public.profiles'::regclass and tgname = 'profiles_protect_verified'
+union all
+select 'check', conname from pg_constraint
+ where conrelid = 'public.profiles'::regclass and conname like 'profiles_%_length';
+```
+
+**Resultado: `verify:all` 21 de 21 contra la base completa, `auth.users`
+limpio** (tras borrar las cuatro iniciativas huérfanas, `DELETE 4`).
+
+**La primera batería con la base completa dio 15 de 21**, y ninguno era un
+fallo de la app:
+
+- `ui`, `mvp`, `demo`: tras registrarse se esperaba el feed y ahora sale
+  «¿Dónde estás?» (`/tu-zona`), como diseñó F5.2. Las tres lo saltan con
+  «Ahora no» (`scripts/lib/zone-prompt.mjs`).
+- `f52`: su paso 1 afirmaba que **no** había migraciones. Ahora mira si están
+  y, si están, comprueba de verdad la hoja del «+» y «Tu zona».
+- `f21`, `f23`, `demo`: contaban toda entidad como curada y con coordenadas.
+  Desde la `011` hay iniciativas de la comunidad (y las de `verify:f51` creadas
+  por API no tienen lugar): `f21` comprueba solo lo curado y `f23`/`demo`
+  comparan el mapa con las entidades que tienen coordenadas.
+- **Residuo que parecía contenido curado:** al borrar una cuenta de prueba, sus
+  iniciativas se quedaban **sin dueña** (`created_by` es `on delete set null`)
+  e indistinguibles del seed. La limpieza (`scripts/lib/test-users.mjs`) borra
+  ahora las iniciativas de la cuenta antes que la cuenta, y `f21` señala
+  cualquier iniciativa de la comunidad sin dueña. Las cuatro que dejó la
+  batería del autor se borran a mano, una vez:
+
+  ```sql
+  delete from public.entities
+   where created_by is null and starts_at is not null
+     and (slug like 'f51-%' or slug like 'huerto-del-barrio-%');
+  -- debe decir DELETE 4
+  ```
+
+  Lo mismo le pasaría a una persona real que borre su cuenta: decidirlo es
+  parte de F5.4 (qué pasa con una iniciativa cuando desaparece quien la
+  organiza).
+
 ## Pendiente de verificar contra la base real
 
 Lo que hoy solo está comprobado en PGlite o simulado en el navegador. Cada línea
@@ -67,14 +118,18 @@ es una comprobación que hay que ver en verde ese día.
 **010 (F5.0)**
 - [ ] Una cuenta no puede ponerse `verified = true` (se queda en `false`).
 - [ ] Una biografía de 151 caracteres no entra.
+  (La consulta de arriba dio **5 filas** el 2026-11-15: el trigger y los
+  cuatro topes están. El comportamiento no lo prueba aún ninguna
+  verificación contra la base.)
 
-**011 (F5.1)** — `verify:f51`, sección 2 en adelante
-- [ ] RLS en negativo: anónimo, empresa, lugar, en nombre de otra, sin dueña,
+**011 (F5.1)** — `verify:f51`, sección 2 en adelante. **En verde contra la base
+real el 2026-11-15.**
+- [x] RLS en negativo: anónimo, empresa, lugar, en nombre de otra, sin dueña,
       verificada, con enlace.
-- [ ] Administradora automática, sola; otra cuenta no edita ni reclama; nadie
+- [x] Administradora automática, sola; otra cuenta no edita ni reclama; nadie
       edita una curada; ni su administradora cambia el tipo.
-- [ ] La cuarta del día no entra.
-- [ ] Crear por la interfaz → página con «Creada por la comunidad» → Buscar y
+- [x] La cuarta del día no entra.
+- [x] Crear por la interfaz → página con «Creada por la comunidad» → Buscar y
       mapa → otra cuenta escribe a quien la organiza.
 
 **012–015 (F5.2)** — `verify:f52` las simula hoy; ese día, comprobar de verdad:
@@ -88,7 +143,12 @@ es una comprobación que hay que ver en verde ese día.
 - [ ] Zona: solo su dueña la lee; la vista pública da «Ciudad, País» y nada
       más, y solo si es visible; una coordenada con más de dos decimales no
       entra.
-- [ ] Registro → «¿Dónde estás?» → feed; Editar perfil → «Tu zona».
-- [ ] La hoja del «+» aparece (y el compositor se sigue abriendo desde ella:
+- [x] Registro → «¿Dónde estás?» → feed («Ahora no», en `ui`, `mvp` y
+      `demo`); Editar perfil → «Tu zona» (`verify:f52`, paso 1). Guardar una
+      zona de verdad sigue pendiente.
+- [ ] Una iniciativa creada **por API** sin lugar entra en la base: la `012`
+      exige fecha pero no coordenadas, así que «día, hora y lugar» solo lo
+      impone el formulario. A decidir en la `016` (F5.4).
+- [x] La hoja del «+» aparece (y el compositor se sigue abriendo desde ella:
       las verificaciones usan `scripts/lib/compose.mjs`).
 - [ ] «Iniciativas cerca de ti» con datos reales, en Inicio y en Buscar.
