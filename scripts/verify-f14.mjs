@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
+import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
 
@@ -185,7 +186,7 @@ const expectRole = async (role, name, label) => {
 };
 
 async function openComposer() {
-  await page.getByRole('button', { name: 'Crear publicación' }).click();
+  await openCompose(page);
   await page.waitForTimeout(1500);
 }
 

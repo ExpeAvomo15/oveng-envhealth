@@ -10,6 +10,7 @@ import {
   validateUsername,
   type UsernameAvailability,
 } from '@/lib/usernames';
+import { profileZonesAvailable } from '@/lib/profile-zone';
 import { PROFILE_LIMITS } from '@/lib/profiles';
 import { spacing } from '@/theme';
 
@@ -120,8 +121,11 @@ export default function RegisterScreen() {
      * de `(tabs)` era `index`. Desde F2.6 el feed es una ruta pública fuera del
      * grupo, así que la referencia es otra pestaña y registrarse aterrizaba en
      * Buscar. Ver también login.tsx.
+     *
+     * Desde F5.2, antes del feed, un paso opcional: "¿Dónde estás?", para
+     * enseñar las iniciativas de su zona. Solo si la base lo admite (`015`).
      */
-    router.replace('/');
+    router.replace((await profileZonesAvailable()) ? '/tu-zona?primera=1' : '/');
   }
 
   if (confirmationEmail) {

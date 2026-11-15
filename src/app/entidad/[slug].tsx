@@ -23,6 +23,7 @@ import { Badge, Button, Callout, Screen, Text } from '@/components/ui';
 import { showToast } from '@/components/ui/toast';
 import { NotFoundState } from '@/components/ui/not-found-state';
 import { useAuth } from '@/hooks/use-auth';
+import { InitiativeEvent } from '@/components/entity/initiative-event';
 import { useEntityAdmin } from '@/hooks/use-entity-admin';
 import { getEntityAdminIds } from '@/lib/entity-admins';
 import { openConversationWith } from '@/lib/messages';
@@ -416,9 +417,20 @@ export default function EntityScreen() {
           </View>
         )}
 
-        {canJoin ? (
-          // Junto a Seguir: participar es lo que se viene a hacer a una
-          // iniciativa. Abre una solicitud de chat con quien la administra.
+        {/*
+          Una iniciativa con fecha es un evento (F5.2): cuándo, dónde, quiénes
+          y Unirme. Sin fecha (las curadas, que son organizaciones), queda el
+          chat con quien la administra de F5.1.
+        */}
+        {entity.type === 'iniciativa' && entity.starts_at ? (
+          <InitiativeEvent
+            entity={{ ...entity, starts_at: entity.starts_at }}
+            viewerId={viewerId}
+            canTalk={canJoin}
+            talking={joining}
+            onTalk={join}
+          />
+        ) : canJoin ? (
           <Button
             label={session === null ? 'Inicia sesión para participar' : 'Quiero participar'}
             icon="hand-left-outline"

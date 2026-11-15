@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
+import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
 
@@ -261,7 +262,7 @@ try {
   await page.waitForTimeout(2000);
 
   const textoNuevo = `Recién publicado ${stamp} #Agua`;
-  await page.getByRole('button', { name: 'Crear publicación' }).click();
+  await openCompose(page);
   await page.waitForTimeout(1500);
   await page.getByLabel('Texto de la publicación').fill(textoNuevo);
   await page.getByText('Publicar', { exact: true }).first().click();

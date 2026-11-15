@@ -66,9 +66,11 @@ export default function NotificationsScreen() {
   const seen = items.filter((n) => n.read);
 
   const open = (notification: AppNotification) => {
-    if (notification.post) {
+    if (notification.entity) {
+      router.push(`/entidad/${notification.entity.slug}`);
+    } else if (notification.post) {
       router.push({ pathname: '/publicacion/[id]', params: { id: notification.post.id } });
-    } else {
+    } else if (notification.actor) {
       router.push({ pathname: '/user/[username]', params: { username: notification.actor.username } });
     }
   };
@@ -105,7 +107,7 @@ export default function NotificationsScreen() {
           </View>
           <Text variant="bodyStrong">Todavía no hay nada</Text>
           <Text variant="body" color="textSecondary" style={styles.centered}>
-            Aquí verás la actividad: me gusta, comentarios y nuevos seguidores.
+            Aquí verás la actividad —me gusta, comentarios, nuevos seguidores— y los avisos de las iniciativas a las que te unas.
           </Text>
         </View>
       ) : (
@@ -152,9 +154,31 @@ function NotificationRow({
   onOpen: (notification: AppNotification) => void;
 }) {
   const { actor, post } = notification;
-  const name = actor.display_name ?? actor.username;
   const text = notificationText(notification);
   const when = relativeTime(notification.createdAt);
+
+  // Un recordatorio (F5.2) no lo hace nadie: lleva un reloj y su iniciativa.
+  if (!actor) {
+    return (
+      <Pressable
+        onPress={() => onOpen(notification)}
+        accessibilityRole="link"
+        accessibilityLabel={`${text}, ${when}${notification.read ? '' : ', nueva'}`}
+        style={({ pressed }) => [styles.row, !notification.read && styles.unread, pressed && styles.pressed]}>
+        <View style={styles.reminderIcon}>
+          <Ionicons name="alarm-outline" size={22} color={colors.accent} />
+        </View>
+        <Text variant="body" style={styles.text}>
+          {text}{' '}
+          <Text variant="caption" color="textSecondary">
+            · {when}
+          </Text>
+        </Text>
+      </Pressable>
+    );
+  }
+
+  const name = actor.display_name ?? actor.username;
 
   return (
     <Pressable
@@ -232,6 +256,14 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
+  },
+  reminderIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentTint,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   thumb: {
     width: 44,

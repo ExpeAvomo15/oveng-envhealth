@@ -474,6 +474,20 @@ funcionalidad nueva.
       memoria. `verify:f51`: perfil en verde contra Supabase real; las
       iniciativas, **pendientes de aplicar la 011**.
 
+- [x] **F5.2 iniciativas como eventos** — una iniciativa es una acción
+      práctica con **día, hora y lugar** y sin dinero (00_VISION.md). El «+»
+      ofrece Publicación o Iniciativa; formulario de evento con selector de día
+      y hora del navegador, rechazos en llano (sin fecha o lugar, en el pasado,
+      con pagos o enlaces); ficha con cuenta atrás, **mini-mapa estático** y
+      «Cómo llegar» a Google Maps en las coordenadas exactas, **Unirme** con
+      contador y caras, organizadora, «Ya celebrada»; recordatorios en la
+      campana el día antes y ~3 h antes; «¿Dónde estás?» al registrarse y en
+      Editar perfil; «Iniciativas cerca de ti» en Inicio y Buscar. Migraciones
+      **`012`–`015`, escritas y sin aplicar**: nueva regla del **día de
+      migraciones** (AGENTS.md, `docs/DIA_DE_MIGRACIONES.md`). `verify:f52`:
+      sin migraciones en la base real y lo nuevo **simulado**; lo que falta,
+      listado en ese documento.
+
 ## Backlog post-demo
 
 Todo lo que se dejó fuera **a propósito**, agrupado y sin repetir. Nada de esto
@@ -492,11 +506,16 @@ se conoce y a la que el autor conoce—; no se puede abrir a desconocidos sin es
   llegue a ojos de alguien.
 - **Límite de solicitudes** por cuenta y día, contra el envío masivo.
 
-- **Reportar páginas** (F5.1): con iniciativas creadas por cualquiera, una
+- **Reportar páginas** (F5.1; con F5.2, también iniciativas-evento): con iniciativas creadas por cualquiera, una
   página falsa o abusiva tiene que poder denunciarse y retirarse.
 
 Fuera de esta lista, y sin prisa: imágenes y grupos.
 
+- **Recordatorios por email y push** (F5.2): la base ya tiene
+  `sync_all_reminders()` para pg_cron; falta el SMTP (Resend con dominio) y la
+  PWA con service worker. Hoy los avisos van solo a la campana.
+- **Iniciativas que se repiten** ("todos los sábados") y **lista de asistentes
+  exportable** para quien organiza (F5.2). Post-F3.
 - **Notificaciones push de verdad** (post-F3): service worker, un servidor
   que las envíe y, en iOS, la PWA instalada. Hipótesis a contrastar en F3:
   ¿la gente vuelve sin que la empujen? Si vuelve, la campana basta.

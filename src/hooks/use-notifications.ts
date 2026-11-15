@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { countUnreadNotifications } from '@/lib/notifications';
+import { countUnreadNotifications, syncMyReminders } from '@/lib/notifications';
 
 import { useAuth } from './use-auth';
 import { useChatChanges } from './use-messages';
@@ -47,7 +47,9 @@ export function useUnreadNotifications(): number {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    countUnreadNotifications(userId)
+    // Primero los recordatorios que ya tocan (F5.2): así el número los cuenta.
+    syncMyReminders()
+      .then(() => countUnreadNotifications(userId))
       .then((count) => {
         if (active) setLoaded({ key: userId, count });
       })

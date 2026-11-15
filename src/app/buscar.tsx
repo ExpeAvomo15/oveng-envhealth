@@ -18,6 +18,7 @@ import {
 import { TabBar } from '@/components/navigation/tab-bar';
 import { Callout, Screen, Text } from '@/components/ui';
 import { showToast } from '@/components/ui/toast';
+import { NearbyInitiatives } from '@/components/initiatives/nearby-initiatives';
 import { CreateInitiativeCta } from '@/components/search/create-initiative-cta';
 import { useAuth } from '@/hooks/use-auth';
 import type { EnvironmentalCategoryName, Profile } from '@/lib/database.types';
@@ -309,6 +310,8 @@ export default function SearchScreen() {
 
         {!active ? (
           <View style={styles.blocks}>
+            {/* Lo que pasa pronto, cerca (F5.2). Sin ninguna próxima, nada. */}
+            <NearbyInitiatives inset={false} />
             <View style={styles.block}>
               <SectionTitle title="Sugerencias" />
               <View style={styles.list}>

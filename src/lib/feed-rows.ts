@@ -19,6 +19,8 @@ export type FeedRow =
   | { kind: 'post'; key: string; post: FeedPost }
   | { kind: 'zone'; key: 'zone' }
   | { kind: 'featured'; key: 'featured' }
+  /** "Iniciativas cerca de ti" (F5.2): se pinta solo si hay alguna próxima. */
+  | { kind: 'initiatives'; key: 'initiatives' }
   | { kind: 'empty'; key: 'empty' };
 
 /**
@@ -36,6 +38,8 @@ export type FeedCards = {
   zone: boolean;
   /** Hay iniciativa destacada en la zona. */
   featured: boolean;
+  /** Hay iniciativas próximas que enseñar (F5.2). */
+  initiatives?: boolean;
 };
 
 export function buildFeedRows(posts: FeedPost[], cards: FeedCards): FeedRow[] {
@@ -44,6 +48,7 @@ export function buildFeedRows(posts: FeedPost[], cards: FeedCards): FeedRow[] {
   const extras: FeedRow[] = [];
   if (cards.zone) extras.push({ kind: 'zone', key: 'zone' });
   if (cards.featured) extras.push({ kind: 'featured', key: 'featured' });
+  if (cards.initiatives) extras.push({ kind: 'initiatives', key: 'initiatives' });
 
   // Sin publicaciones, las tarjetas van **delante** del vacío (F5.0). La regla
   // de no encabezar el feed con datos protege a las publicaciones, y aquí no

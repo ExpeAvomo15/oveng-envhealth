@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, usePathname } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
+import { communityInitiativesAvailable } from '@/lib/initiatives';
 import { colors, radius, spacing } from '@/theme';
 
 /**
@@ -63,6 +65,15 @@ export function TabBar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [initiatives, setInitiatives] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void communityInitiativesAvailable().then((ok) => live && setInitiatives(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const [inicio, buscar, mapa, perfil] = TABS;
 
@@ -86,9 +97,15 @@ export function TabBar() {
         <TabItem tab={buscar} pathname={pathname} onPress={go} />
 
         <Pressable
-          onPress={() => router.push(session === null ? '/welcome' : '/crear')}
+          onPress={() => {
+            if (session === null) router.push('/welcome');
+            else if (initiatives) setSheetOpen(true);
+            else router.push('/crear');
+          }}
           accessibilityRole="button"
-          accessibilityLabel="Crear publicación"
+          // Con iniciativas, el "+" abre la hoja y se llama "Crear"; sin ellas,
+          // va directo al compositor y dice a qué.
+          accessibilityLabel={initiatives && session !== null ? 'Crear' : 'Crear publicación'}
           style={({ pressed }) => [styles.createSlot, pressed && styles.pressed]}>
           <View style={styles.createDisc}>
             <Ionicons name="add" size={22} color={colors.textInverse} />
@@ -101,7 +118,88 @@ export function TabBar() {
         <TabItem tab={mapa} pathname={pathname} onPress={go} />
         <TabItem tab={perfil} pathname={pathname} onPress={go} />
       </View>
+
+      {sheetOpen ? (
+        <CreateSheet
+          onClose={() => setSheetOpen(false)}
+          onPick={(href) => {
+            setSheetOpen(false);
+            router.push(href);
+          }}
+        />
+      ) : null}
     </View>
+  );
+}
+
+/**
+ * "¿Qué quieres crear?" (F5.2), la hoja de Instagram: una publicación o una
+ * iniciativa. Solo aparece cuando se pueden crear iniciativas (migraciones
+ * 011 y 012); si no, el "+" va directo al compositor, como siempre.
+ */
+function CreateSheet({ onClose, onPick }: { onClose: () => void; onPick: (href: '/crear' | '/iniciativa') => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar">
+        <Pressable
+          style={[styles.sheet, { paddingBottom: spacing.xl + insets.bottom }]}
+          onPress={() => undefined}
+          accessible={false}>
+          <View style={styles.handle} />
+          <Text variant="subtitle" style={styles.sheetTitle}>
+            ¿Qué quieres crear?
+          </Text>
+          <SheetOption
+            icon="create-outline"
+            title="Publicación"
+            detail="Una foto o unas líneas sobre lo que pasa en tu entorno."
+            label="Crear publicación"
+            onPress={() => onPick('/crear')}
+          />
+          <SheetOption
+            icon="people-outline"
+            title="Iniciativa"
+            detail="Una acción con día y lugar: limpiar, plantar, cuidar. Y que se una la gente."
+            label="Crear iniciativa"
+            onPress={() => onPick('/iniciativa')}
+          />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function SheetOption({
+  icon,
+  title,
+  detail,
+  label,
+  onPress,
+}: {
+  icon: 'create-outline' | 'people-outline';
+  title: string;
+  detail: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
+      <View style={styles.optionIcon}>
+        <Ionicons name={icon} size={22} color={colors.accent} />
+      </View>
+      <View style={styles.optionTexts}>
+        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="caption" color="textSecondary">
+          {detail}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
@@ -140,6 +238,53 @@ function TabItem({
 }
 
 const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    backgroundColor: colors.surface,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.border,
+    marginBottom: spacing.sm,
+  },
+  sheetTitle: {
+    marginBottom: spacing.xs,
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.background,
+  },
+  optionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionTexts: {
+    flex: 1,
+    gap: 2,
+  },
   container: {
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,

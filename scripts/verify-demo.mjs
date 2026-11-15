@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
+import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
 
@@ -379,7 +380,7 @@ try {
 
   step('CON SESIÓN · 12. Publicar con etiqueta');
 
-  await page.getByRole('button', { name: 'Crear publicación' }).click();
+  await openCompose(page);
   await page.waitForTimeout(1600);
   await page
     .getByLabel('Texto de la publicación')

@@ -60,6 +60,8 @@ function RootNavigator() {
         <Stack.Screen name="oferta" />
         {/* Crear o editar una iniciativa de la comunidad (F5.1): escribir pide cuenta. */}
         <Stack.Screen name="iniciativa" />
+        {/* "¿Dónde estás?" (F5.2): la zona de cada cual, tras registrarse o desde Editar perfil. */}
+        <Stack.Screen name="tu-zona" />
         {/*
           Mensajes 1 a 1 (F4.6). Privados por naturaleza: no son una vista de
           lectura pública, son lo propio. RLS es la garantía de que solo las dos

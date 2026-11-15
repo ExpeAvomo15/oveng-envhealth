@@ -18,6 +18,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
+import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
 
@@ -253,7 +254,7 @@ try {
 
   // --- Modal de Crear --------------------------------------------------------
   step('5. Modal de Crear');
-  await page.getByRole('button', { name: 'Crear publicación' }).click();
+  await openCompose(page);
   await page.waitForTimeout(900);
   await expectVisible('Crear publicación', 'el modal se abre');
   await shot('07-crear-modal');

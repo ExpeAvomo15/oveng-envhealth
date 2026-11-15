@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Callout, Screen, Text, TextField } from '@/components/ui';
+import { DateTimeField } from '@/components/ui/date-time-field';
 import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
 import { usePlaceSearch } from '@/hooks/use-place-search';
@@ -15,14 +16,17 @@ import type { PickedImage } from '@/lib/images';
 import {
   communityInitiativesAvailable,
   createInitiative,
+  ACTION_TYPES,
   INITIATIVE_LIMITS,
-  INITIATIVE_NAME_MIN,
   initiativeErrorMessage,
   updateInitiative,
+  VAGUE_MESSAGE,
+  validateInitiative,
   type InitiativeDraft,
 } from '@/lib/initiatives';
+import { countdown, formatEventDate, fromInputs, toDayInput, toTimeInput } from '@/lib/dates';
 import { pickPostImage } from '@/lib/posts';
-import { colors, environmentalCategories, environmentalCategoryOrder, radius, spacing } from '@/theme';
+import { colors, environmentalCategories, radius, spacing } from '@/theme';
 
 type Zone = InitiativeDraft['place'];
 
@@ -96,6 +100,7 @@ export default function InitiativeScreen() {
 function InitiativeForm({ userId, editing }: { userId: string; editing: EntityResult | null }) {
   const router = useRouter();
 
+  const initialDate = editing?.starts_at ? new Date(editing.starts_at) : null;
   const [name, setName] = useState(editing?.name ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [category, setCategory] = useState<EnvironmentalCategoryName | null>(editing?.category ?? null);
@@ -107,12 +112,14 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
   const [zoneChanged, setZoneChanged] = useState(false);
   const [term, setTerm] = useState('');
   const places = usePlaceSearch(term);
+  const [day, setDay] = useState(initialDate ? toDayInput(initialDate) : '');
+  const [time, setTime] = useState(initialDate ? toTimeInput(initialDate) : '');
   const [cover, setCover] = useState<PickedImage | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const nameOk = name.trim().length >= INITIATIVE_NAME_MIN;
-  const canSave = nameOk && category !== null && zone !== null && !saving;
+  const startsAt = fromInputs(day, time);
+  const today = toDayInput(new Date());
 
   async function pickCover() {
     try {
@@ -124,7 +131,13 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
   }
 
   async function save() {
-    if (!canSave || category === null || zone === null) return;
+    if (saving) return;
+    // Lo difuso se rechaza aquí, en llano, antes de tocar la base (F5.2).
+    const problem = validateInitiative({ name, description, category, place: zone, startsAt });
+    if (problem || category === null || zone === null || startsAt === null) {
+      setError(problem ?? VAGUE_MESSAGE);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -135,11 +148,12 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
           category,
           place: zoneChanged ? zone : null,
           cover,
+          startsAt,
         });
-        showToast('Página actualizada.');
+        showToast('Iniciativa actualizada.');
         router.replace(`/entidad/${editing.slug}`);
       } else {
-        const slug = await createInitiative(userId, { name, description, category, place: zone, cover });
+        const slug = await createInitiative(userId, { name, description, category, place: zone, cover, startsAt });
         showToast('¡Tu iniciativa ya está en OVENG!');
         router.replace(`/entidad/${slug}`);
       }
@@ -160,20 +174,20 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
           style={({ pressed }) => pressed && styles.pressed}>
           <Ionicons name="close" size={24} color={colors.text} />
         </Pressable>
-        <Text variant="subtitle">{editing ? 'Editar iniciativa' : 'Crea tu iniciativa'}</Text>
+        <Text variant="subtitle">{editing ? 'Editar iniciativa' : 'Nueva iniciativa'}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
       {editing ? null : (
         <Text variant="body" color="textSecondary">
-          Una limpieza, un huerto, un grupo que cuida un río: cuéntalo y que la gente pueda unirse.
-          Serás quien la administra.
+          Una acción práctica, con día y lugar: limpiar una playa, plantar árboles, cuidar a los
+          animales de tu zona. Serás quien la organiza.
         </Text>
       )}
 
       <View style={styles.form}>
         <TextField
-          label="Nombre"
+          label="Título"
           value={name}
           onChangeText={setName}
           placeholder="Limpieza de la playa de Bata"
@@ -182,10 +196,10 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
         />
 
         <TextField
-          label="¿Qué hacéis?"
+          label="¿Qué haréis?"
           value={description}
           onChangeText={setDescription}
-          placeholder="Quedamos un sábado al mes para recoger plástico. Traemos guantes y bolsas."
+          placeholder="Recogeremos plástico de la orilla durante dos horas. Traemos guantes y bolsas; ven con agua y gorra."
           multiline
           numberOfLines={4}
           maxLength={INITIATIVE_LIMITS.description}
@@ -194,10 +208,10 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
 
         <View style={styles.group}>
           <Text variant="label" color="textSecondary">
-            ¿De qué va?
+            Tipo de acción
           </Text>
-          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Tema de la iniciativa">
-            {environmentalCategoryOrder.map((key) => {
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Tipo de acción">
+            {ACTION_TYPES.map(({ category: key, label }) => {
               const item = environmentalCategories[key];
               const on = category === key;
               return (
@@ -206,11 +220,11 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
                   onPress={() => setCategory(key)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  accessibilityLabel={item.label}
+                  accessibilityLabel={label}
                   style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
                   <View style={[styles.dot, { backgroundColor: item.color }]} />
                   <Text variant="captionStrong" color={on ? 'textInverse' : 'text'}>
-                    {item.label}
+                    {label}
                   </Text>
                 </Pressable>
               );
@@ -242,7 +256,7 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
                 value={term}
                 onChangeText={setTerm}
                 placeholder="Bata, Málaga, Duala…"
-                hint="Así aparecerá en el mapa."
+                hint="Así aparecerá en el mapa. En «¿Qué haréis?» puedes decir el punto exacto de encuentro."
               />
               {places.status === 'loading' ? <ActivityIndicator color={colors.accent} /> : null}
               {places.status === 'error' ? (
@@ -279,6 +293,21 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
           )}
         </View>
 
+        <DateTimeField
+          label="¿Cuándo?"
+          day={day}
+          time={time}
+          onChangeDay={setDay}
+          onChangeTime={setTime}
+          minDay={today}
+        />
+        {startsAt ? (
+          <Text variant="caption" color="textSecondary">
+            {formatEventDate(startsAt)}
+            {countdown(startsAt) ? ` · ${countdown(startsAt)}` : ' · ya ha pasado'}
+          </Text>
+        ) : null}
+
         <View style={styles.group}>
           <Text variant="label" color="textSecondary">
             Foto (opcional)
@@ -300,6 +329,13 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
           />
         </View>
 
+        <View style={styles.note}>
+          <Ionicons name="hand-left-outline" size={16} color={colors.textSecondary} />
+          <Text variant="caption" color="textSecondary" style={styles.flex}>
+            Las iniciativas son acciones voluntarias; OVENG no gestiona dinero.
+          </Text>
+        </View>
+
         {error ? <Callout tone="error">{error}</Callout> : null}
 
         <Button
@@ -307,14 +343,8 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
           size="lg"
           fullWidth
           loading={saving}
-          disabled={!canSave}
           onPress={save}
         />
-        {!canSave && !saving ? (
-          <Text variant="caption" color="textSecondary" style={styles.centeredText}>
-            Falta: {[!nameOk && 'el nombre', category === null && 'de qué va', zone === null && 'dónde'].filter(Boolean).join(', ')}.
-          </Text>
-        ) : null}
         <Text variant="caption" color="textSecondary" style={styles.centeredText}>
           Saldrá con la etiqueta «Creada por la comunidad». Puedes crear hasta tres al día.
         </Text>
@@ -396,5 +426,10 @@ const styles = StyleSheet.create({
   },
   centeredText: {
     textAlign: 'center',
+  },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
   },
 });

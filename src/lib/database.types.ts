@@ -155,6 +155,8 @@ export type Database = {
           created_at: string;
           /** F5.1, migración 011: quién la creó. Sin la 011 no llega (undefined). */
           created_by?: string | null;
+          /** F5.2, migración 012: cuándo es la iniciativa. */
+          starts_at?: string | null;
         };
         Insert: {
           id?: string;
@@ -172,6 +174,8 @@ export type Database = {
           verified?: boolean;
           created_at?: string;
           created_by?: string | null;
+          /** F5.2, migración 012: cuándo es la iniciativa. */
+          starts_at?: string | null;
         };
         Update: {
           id?: string;
@@ -189,6 +193,8 @@ export type Database = {
           verified?: boolean;
           created_at?: string;
           created_by?: string | null;
+          /** F5.2, migración 012: cuándo es la iniciativa. */
+          starts_at?: string | null;
         };
         Relationships: [];
       };

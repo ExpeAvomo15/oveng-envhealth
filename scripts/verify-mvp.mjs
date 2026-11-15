@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
+import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
 import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
 
@@ -296,7 +297,7 @@ try {
   // Con marca de ejecución: si no, dos recorridos dejan publicaciones idénticas
   // y la comprobación en la base no sabe cuál mirar.
   const miPost = `Jornada de limpieza este sábado en la ribera (${stamp}) #Agua #Voluntariado`;
-  await page.getByRole('button', { name: 'Crear publicación' }).click();
+  await openCompose(page);
   await page.waitForTimeout(1500);
   await page.getByLabel('Texto de la publicación').fill(miPost);
   await page.waitForTimeout(800);

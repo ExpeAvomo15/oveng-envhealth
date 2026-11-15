@@ -35,6 +35,8 @@ El porqué de cada una, enlazado.
 - "Tu zona" es **elegida**, no detectada, y una zona es un recuadro de coordenadas, no un país. [F2.5]
 - `verified` solo desde el servidor y topes en los textos de `profiles`: migración `010`, **pendiente de aplicar**. [F5.0]
 - Iniciativas de la comunidad: solo tipo iniciativa, en nombre propio, tres al día, administradora automática, no se reclaman: `011`, **pendiente de aplicar**. [F5.1]
+- Una iniciativa es un **evento**: fecha futura obligatoria, sin dinero ni enlaces, se une la gente, avisos en la campana el día antes; la zona de cada persona es una localidad a dos decimales, privada. `012`–`015`, pendientes. [F5.2]
+- **Día de migraciones**: desde la `010` se escriben y se aplican juntas; lista en `docs/DIA_DE_MIGRACIONES.md`. [F5.2]
 
 ### Interfaz
 
@@ -109,6 +111,43 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 
 ---
 
+## 2026-11-08 — F5.2: iniciativas como eventos concretos
+
+Encargo del autor: una iniciativa es una **acción práctica con día, hora y
+lugar**, no monetaria (00_VISION.md). Y una regla nueva de flujo: el **día de
+migraciones** (AGENTS.md).
+
+### Decisiones
+
+- **Recordatorios: los genera la app al abrirse**, no pg_cron. La campana
+  solo se ve con la app abierta, así que `sync_my_reminders()` al arrancar
+  basta, funciona en el plan gratuito sin nada que programar y no depende de
+  que el proyecto esté despierto. `sync_all_reminders()` queda lista para
+  pg_cron, que hará falta con email o push. Que pg_cron esté en el plan
+  gratuito se comprueba el día de migraciones.
+- **Un recordatorio no tiene actor**: `actor_id` pasa a nullable solo para
+  ellos (el `check` lo exige por tipo). Los tipos nuevos del enum se comparan
+  como texto en el `check`: un valor recién añadido no se puede usar como enum
+  en la misma transacción.
+- **Mini-mapa estático, no MapLibre**: las teselas de OSM colocadas a mano,
+  con el marcador en su píxel. Cero WebGL, cero gestos, no roba el scroll, y
+  no descarga el trozo de 1,1 MB de MapLibre para enseñar un punto.
+- **La zona, en su propia tabla**: `profiles` se lee entera sin cuenta (RLS
+  filtra filas, no columnas). `profile_zones` es privada y la vista pública
+  solo deja salir "Ciudad, País". Dos decimales impuestos por la base.
+- **Fecha con los selectores del navegador** (`<input type="date">` y
+  `"time"`): en el móvil abren el calendario del sistema, sin dependencias.
+  En nativo, dos campos de texto (la app no se publica en nativo).
+- **«Unirme» sustituye a «Quiero participar»** en las iniciativas con fecha;
+  el chat queda como «Hablar con quien lo organiza». Las curadas (sin fecha)
+  conservan el chat de F5.1.
+- **El «+» abre la hoja solo si se pueden crear iniciativas**; si no, va
+  directo al compositor como siempre. Las verificaciones lo abren con
+  `scripts/lib/compose.mjs`, que vale para los dos casos.
+- **Verificar sin base, simulando**: `verify:f52` intercepta en el navegador
+  las tablas nuevas y comprueba interfaz y lógica; lo que solo la base puede
+  decir está en `docs/DIA_DE_MIGRACIONES.md`.
+
 ## 2026-11-08 — F5.1: perfil a nivel Instagram e iniciativas de la comunidad
 
 ### Por qué no se podía poner foto ni bio
@@ -145,44 +184,3 @@ viejo, **falla** en ese punto: la prueba caza el fallo.
 - **Sin la `011`, la app no ofrece crear** (comprueba la columna una vez). Se
   probó la cadena 001→011 en PGlite (Postgres en memoria, solo en el
   scratchpad) con 20 casos de RLS antes de entregarla.
-
-## 2026-11-08 — F5.0: auditoría senior pre-v1
-
-Encargo del autor: auditar la demo publicada contra el norte **"el Instagram
-de las causas y amantes del medioambiente"** (añadido a AGENTS.md y a
-00_VISION.md) y, después, corregir. El informe con cada hallazgo, su gravedad
-y su estado es `docs/auditoria-v1.md`; aquí solo las decisiones.
-
-### Decisiones
-
-- **Medir antes de opinar.** `capture:f50` (todas las rutas × móvil y
-  escritorio × con y sin sesión, consola, peticiones y red lenta) y
-  `journey:f50` (el recorrido de una persona nueva y los casos feos) quedan en
-  el repositorio: la siguiente auditoría compara con los mismos números.
-- **Pines que se tapan: se separan, no se agrupan.** Con catorce pines, una
-  burbuja con número esconde nombres y obliga a un toque más; separarlos en
-  corro deja cada uno tocable y vuelven a su sitio al acercarse. Agrupar se
-  replantea cuando haya cientos.
-- **Mapa sin botón de cuenta.** No correspondía a nada del mapa; la cuenta está
-  en Perfil y en cada acción que la pide. `verify:f23` cambia de intención en
-  ese punto: comprueba la pestaña Perfil, no el botón.
-- **Encuadre por límites, no por centro.** El centro fijo dejaba Malabo fuera
-  en un móvil. `verify:f42` ya no exige "2,10 N · 9,90 E" sino un centro dentro
-  del país.
-- **Atribución del mapa propia**, en una línea fija: el control de MapLibre
-  quedaba debajo de la tarjeta, y OSM exige que se vea.
-- **MapLibre se carga al abrir el mapa** (`import()` dinámico) y su worker se
-  copia en `postinstall` a `public/vendor/maplibre/` (no se commitea).
-- **Feed vacío: datos de zona primero.** La regla de no encabezar el feed con
-  datos protege a las publicaciones; sin ninguna, el dato es lo único útil.
-  Al final de un feed corto, "Estás al día" y adónde ir, en vez de "No hay más
-  publicaciones".
-- **El id de quien mira sale de la sesión, no del perfil.** Con `profile.id`
-  cada pantalla pública se cargaba dos veces.
-- **`textMuted` pasa AA** (#9AA4B2 → #6B7480): lo usa la línea de procedencia.
-- **Migración `010` escrita, sin aplicar**: `verified` solo desde el servidor y
-  topes en los textos de `profiles`. Es lo único de seguridad que no podía
-  esperar a abrir a desconocidos.
-- **Ningún botón se llama igual que el central de la barra.** "Crear
-  publicación" en el feed vacío chocaba con él: confunde al lector de pantalla
-  y tumbaba `verify:ui` y `verify:f14` con la base vacía.

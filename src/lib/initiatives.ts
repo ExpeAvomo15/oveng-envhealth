@@ -24,14 +24,59 @@ export type InitiativeDraft = {
   place: { name: string; detail: string; lat: number; lng: number };
   /** Foto de portada opcional, ya elegida. */
   cover: PickedImage | null;
+  /** Cuándo empieza (F5.2): obligatorio y en el futuro. */
+  startsAt: Date | null;
 };
+
+/**
+ * Una iniciativa es una **acción práctica y concreta** (F5.2): los temas se
+ * presentan como tipos de acción, en llano. Por debajo siguen siendo las seis
+ * categorías del mapa, para que salgan con su color y su capa.
+ */
+export const ACTION_TYPES: { category: EnvironmentalCategoryName; label: string }[] = [
+  { category: 'residuos', label: 'Limpieza y reciclaje' },
+  { category: 'biodiversidad', label: 'Plantas y animales' },
+  { category: 'agua', label: 'Ríos, mar y playas' },
+  { category: 'suelo', label: 'Huertos y suelo' },
+  { category: 'aire', label: 'Aire limpio' },
+  { category: 'energia', label: 'Energía' },
+];
+
+/**
+ * El guardarraíl anti-monetario, el mismo filtro grueso que la `012` en la
+ * base: OVENG conecta manos, no dinero. Aquí solo adelanta el aviso.
+ */
+const MONEY =
+  /(https?:\/\/|www\.|bizum|paypal|gofundme|kickstarter|verkami|\biban\b|transferencia|cuenta bancaria|donativo|donaci[oó]n|\bdonad\b|dona ya|crowdfunding|€|\$|\beuros?\b|\bprecio\b|\bpaga[rd]?\b|\bpago\b|\bcuota\b|\bentradas? a la venta)/i;
+
+export const VAGUE_MESSAGE = 'Las iniciativas son acciones con día y lugar. ¿Cuándo y dónde será la vuestra?';
+
+/** Lo que falta o sobra, en llano; `null` si se puede guardar. */
+export function validateInitiative(
+  draft: Pick<InitiativeDraft, 'name' | 'description' | 'startsAt'> & {
+    category: EnvironmentalCategoryName | null;
+    place: InitiativeDraft['place'] | null;
+  },
+  now = new Date(),
+): string | null {
+  if (draft.name.trim().length < INITIATIVE_NAME_MIN) return 'Ponle un título de al menos 3 letras.';
+  if (MONEY.test(`${draft.name} ${draft.description}`)) {
+    return 'Las iniciativas son acciones voluntarias: sin pagos, donaciones ni enlaces.';
+  }
+  if (!draft.place || !draft.startsAt) return VAGUE_MESSAGE;
+  if (draft.startsAt.getTime() <= now.getTime()) return 'Esa fecha ya ha pasado. Elige un día y una hora que estén por llegar.';
+  if (draft.category === null) return 'Elige qué tipo de acción es.';
+  return null;
+}
 
 /** ¿Está aplicada la `011`? Se pregunta una vez por sesión de la app. */
 let available: Promise<boolean> | null = null;
 
 export function communityInitiativesAvailable(): Promise<boolean> {
   available ??= (async () => {
-    const { error } = await supabase.from('entities').select('created_by').limit(1);
+    // La 011 (`created_by`) y la 012 (`starts_at`): desde F5.2 una iniciativa
+    // sin fecha no se puede crear, así que hacen falta las dos.
+    const { error } = await supabase.from('entities').select('created_by, starts_at').limit(1);
     // Sin la columna, PostgREST responde 42703 ("column does not exist").
     return error === null;
   })();
@@ -68,6 +113,8 @@ async function uploadCover(userId: string, image: PickedImage): Promise<string> 
 export function initiativeErrorMessage(error: unknown): string {
   const message = String((error as { message?: string })?.message ?? '');
   if (/tres iniciativas hoy/i.test(message)) return 'Ya has creado tres iniciativas hoy. Vuelve mañana.';
+  if (/sin pagos, donaciones ni enlaces/i.test(message)) return 'Las iniciativas son acciones voluntarias: sin pagos, donaciones ni enlaces.';
+  if (/fecha tiene que ser futura/i.test(message)) return 'Esa fecha ya ha pasado. Elige un día y una hora que estén por llegar.';
   if (/entities_name_length/.test(message)) return 'El nombre tiene que tener entre 3 y 80 caracteres.';
   if (/row-level security/i.test(message)) return 'No tienes permiso para hacer esto con tu cuenta.';
   return 'No se ha podido guardar. Prueba otra vez.';
@@ -90,6 +137,7 @@ export async function createInitiative(userId: string, draft: InitiativeDraft): 
     lng: draft.place.lng,
     cover_image_url: coverUrl,
     created_by: userId,
+    starts_at: draft.startsAt!.toISOString(),
   });
   if (error) throw error;
   return slug;
@@ -114,6 +162,7 @@ export async function updateInitiative(
       name: changes.name.trim(),
       description: changes.description.trim() || null,
       category: changes.category,
+      ...(changes.startsAt ? { starts_at: changes.startsAt.toISOString() } : {}),
       ...(changes.place
         ? {
             location_name: changes.place.name.slice(0, 120),

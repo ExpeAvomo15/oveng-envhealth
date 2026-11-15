@@ -235,8 +235,8 @@ try {
   }
 
   // === 2. Iniciativas =======================================================================
-  step('2. ¿Está aplicada la migración 011?');
-  const { error: missing } = await anon.from('entities').select('created_by').limit(1);
+  step('2. ¿Están aplicadas las migraciones 011 y 012?');
+  const { error: missing } = await anon.from('entities').select('created_by, starts_at').limit(1);
   if (missing) {
     pending = true;
     console.log('\n  ⚠⚠ PENDIENTE: la migración 011 no está aplicada (' + missing.code + ').');
@@ -251,8 +251,10 @@ try {
     ok('entities.created_by existe');
 
     step('3. RLS en negativo, con la clave publicable');
+    // Con fecha futura: desde F5.2 (012) una iniciativa sin fecha no entra.
+    const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
     const tryInsert = (who, row) =>
-      who.from('entities').insert({ name: `Prueba ${stamp}`, category: 'residuos', ...row }).select('id');
+      who.from('entities').insert({ name: `Prueba ${stamp}`, category: 'residuos', starts_at: soon, ...row }).select('id');
     const neg = [
       ['un anónimo no crea nada', anon, { slug: `f51-anon-${stamp}`, type: 'iniciativa' }],
       ['nadie crea una empresa', users.a, { slug: `f51-emp-${stamp}`, type: 'empresa', created_by: ids.a }],
@@ -309,8 +311,13 @@ try {
       await page.waitForTimeout(1500);
       await shot(page, '04-formulario-vacio');
       await page.getByPlaceholder('Limpieza de la playa de Bata').fill(NAME);
-      await page.getByPlaceholder(/Quedamos un sábado/).fill('Plantamos y regamos juntos los domingos. Ven con ganas 🌱');
-      await visible(page.getByRole('radio', { name: 'Biodiversidad' })).click();
+      await page.getByPlaceholder(/Recogeremos plástico/).fill('Plantamos y regamos juntos los domingos. Ven con ganas 🌱');
+      await visible(page.getByRole('radio', { name: 'Plantas y animales' })).click();
+      // F5.2: día y hora obligatorios, en el futuro.
+      const later = new Date(Date.now() + 5 * 86_400_000);
+      const pad = (n) => String(n).padStart(2, '0');
+      await page.getByLabel('Día', { exact: true }).fill(`${later.getFullYear()}-${pad(later.getMonth() + 1)}-${pad(later.getDate())}`);
+      await page.getByLabel('Hora', { exact: true }).fill('10:30');
       await page.getByPlaceholder('Bata, Málaga, Duala…').fill('Bata');
       await visible(page.getByRole('button', { name: /^Bata, / })).click({ timeout: 10000 });
       const cover = page.waitForEvent('filechooser', { timeout: 5000 });
@@ -332,8 +339,8 @@ try {
       else bad('falta la etiqueta «Creada por la comunidad»');
       if (await seen(page.getByRole('button', { name: 'Editar página' }))) ok('y quien la creó puede editarla y publicar voluntariados');
       else bad('quien la creó no ve «Editar página»');
-      if ((await page.getByRole('button', { name: 'Quiero participar' }).count()) === 0) ok('a quien la administra no se le ofrece «Quiero participar»');
-      else bad('a la propia administradora se le ofrece participar');
+      if ((await page.getByRole('button', { name: 'Hablar con quien lo organiza' }).count()) === 0) ok('a quien la organiza no se le ofrece hablar consigo misma');
+      else bad('a la propia organizadora se le ofrece hablar con quien lo organiza');
       await shot(page, '06-pagina-nueva');
     }
 
@@ -356,10 +363,12 @@ try {
       const { page } = a;
       await page.goto(`${origin}/entidad/${slug}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(2000);
-      await visible(page.getByRole('button', { name: 'Quiero participar' })).click();
+      // Desde F5.2 la acción estrella es «Unirme» (verify:f52); el chat queda
+      // como «Hablar con quien lo organiza», con el mismo mensaje precargado.
+      await visible(page.getByRole('button', { name: 'Hablar con quien lo organiza' })).click();
       await page.waitForTimeout(3000);
-      if (route(page).startsWith('/mensajes/')) ok('«Quiero participar» abre un chat con quien la administra');
-      else bad(`«Quiero participar» lleva a ${route(page)}`);
+      if (route(page).startsWith('/mensajes/')) ok('«Hablar con quien lo organiza» abre un chat con quien la administra');
+      else bad(`«Hablar con quien lo organiza» lleva a ${route(page)}`);
       const draft = await page.getByPlaceholder('Escribe un mensaje…').inputValue().catch(() => '');
       if (draft === `Hola, quiero participar en ${NAME}.`) ok(`con el mensaje precargado: «${draft}»`);
       else bad(`el mensaje precargado es «${draft}»`);
@@ -385,9 +394,9 @@ try {
       const page = await ctx.newPage();
       await page.goto(`${origin}/entidad/${slug}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(2000);
-      await visible(page.getByRole('button', { name: 'Inicia sesión para participar' })).click();
+      await visible(page.getByRole('button', { name: 'Inicia sesión para unirte' })).click();
       await page.waitForTimeout(1500);
-      if (route(page) === '/welcome') ok('«Inicia sesión para participar» lleva a la bienvenida');
+      if (route(page) === '/welcome') ok('«Inicia sesión para unirte» lleva a la bienvenida');
       else bad(`lleva a ${route(page)}`);
       await ctx.close();
     }

@@ -514,7 +514,7 @@ try {
     await shot(page, '11-sin-conversaciones');
     await page.goto(`${origin}/notificaciones`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2500);
-    if (await waitVisible(page.getByText('Aquí verás la actividad: me gusta, comentarios y nuevos seguidores.'))) {
+    if (await waitVisible(page.getByText('Aquí verás la actividad', { exact: false }))) {
       ok('sin notificaciones, la campana lo explica en llano');
     } else {
       bad('la pantalla vacía de notificaciones no se explica');

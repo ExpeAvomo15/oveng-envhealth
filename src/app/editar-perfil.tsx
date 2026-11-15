@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar, Button, Callout, Screen, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
 import type { Profile } from '@/lib/database.types';
 import { pickAvatarImage, uploadAvatar } from '@/lib/avatars';
+import { getMyZone, profileZonesAvailable } from '@/lib/profile-zone';
 import { PROFILE_LIMITS, profileName, updateProfile } from '@/lib/profiles';
 import { colors, radius, spacing } from '@/theme';
 
@@ -204,6 +205,8 @@ function EditProfileForm({ profile }: { profile: Profile }) {
           maxLength={PROFILE_LIMITS.location}
         />
 
+        <ZoneRow />
+
         <View style={styles.readonly}>
           <Text variant="label" color="textSecondary">
             Nombre de usuario
@@ -232,7 +235,59 @@ function EditProfileForm({ profile }: { profile: Profile }) {
   );
 }
 
+/**
+ * "Tu zona" (F5.2): a qué ciudad se le enseñan las iniciativas cercanas. Se
+ * cambia en su propia pantalla; sin la migración `015`, no se ofrece.
+ */
+function ZoneRow() {
+  const router = useRouter();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  const [zone, setZone] = useState<{ available: boolean; label: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    (async () => {
+      if (!(await profileZonesAvailable())) return live && setZone({ available: false, label: null });
+      const mine = await getMyZone(userId).catch(() => null);
+      if (live) setZone({ available: true, label: mine ? [mine.name, mine.country].filter(Boolean).join(', ') : null });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+
+  if (!zone?.available) return null;
+  return (
+    <Pressable
+      onPress={() => router.push('/tu-zona')}
+      accessibilityRole="button"
+      accessibilityLabel={zone.label ? `Tu zona: ${zone.label}. Cambiar` : 'Elegir tu zona'}
+      style={({ pressed }) => [styles.readonly, styles.zoneRow, pressed && styles.pressed]}>
+      <View style={styles.zoneTexts}>
+        <Text variant="label" color="textSecondary">
+          Tu zona
+        </Text>
+        <Text variant="body">{zone.label ?? 'Sin elegir'}</Text>
+        <Text variant="caption" color="textSecondary">
+          Para enseñarte las iniciativas cerca de ti.
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  zoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  zoneTexts: {
+    flex: 1,
+    gap: spacing.xs,
+  },
   centeredFill: {
     flex: 1,
     alignItems: 'center',

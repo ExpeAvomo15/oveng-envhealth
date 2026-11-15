@@ -19,6 +19,7 @@ import {
   PostSkeleton,
   ZoneDataCard,
 } from '@/components/feed';
+import { NearbyInitiativesView, useNearbyInitiatives } from '@/components/initiatives/nearby-initiatives';
 import { HomeHeader } from '@/components/navigation/home-header';
 import { TabBar } from '@/components/navigation/tab-bar';
 import { Button, Callout, Text } from '@/components/ui';
@@ -55,13 +56,17 @@ export default function HomeScreen() {
    */
   const { data: zone, change: changeZone, locating: locatingZone } = useZone();
 
+  // Iniciativas próximas (F5.2), entre las tarjetas de la zona.
+  const nearby = useNearbyInitiatives();
+
   const rows = useMemo(
     () =>
       buildFeedRows(posts, {
         zone: zone !== null,
         featured: zone?.featured != null,
+        initiatives: (nearby?.items.length ?? 0) > 0,
       }),
-    [posts, zone],
+    [posts, zone, nearby],
   );
 
   return (
@@ -134,6 +139,14 @@ export default function HomeScreen() {
                     onPress={() => router.push(`/entidad/${zone.featured!.slug}`)}
                   />
                 </View>
+              );
+            case 'initiatives':
+              return (
+                nearby ? (
+                  <View style={styles.bandFlush}>
+                    <NearbyInitiativesView data={nearby} />
+                  </View>
+                ) : null
               );
             case 'empty':
               return (
@@ -342,6 +355,9 @@ const styles = StyleSheet.create({
    * fondo de la app: se distinguen de las publicaciones sin abrir un hueco
    * grande en la columna.
    */
+  bandFlush: {
+    backgroundColor: colors.background,
+  },
   band: {
     paddingHorizontal: screenPadding,
     paddingVertical: spacing.sm,

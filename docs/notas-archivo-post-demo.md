@@ -636,3 +636,46 @@ cualquier push a `main` o `gh workflow run deploy.yml`, y se comprueba en el
 bundle publicado. **Va en la checklist**: tras cambiar las Variables, redesplegar.
 
 ---
+
+---
+
+## 2026-11-08 — F5.0: auditoría senior pre-v1
+
+Encargo del autor: auditar la demo publicada contra el norte **"el Instagram
+de las causas y amantes del medioambiente"** (añadido a AGENTS.md y a
+00_VISION.md) y, después, corregir. El informe con cada hallazgo, su gravedad
+y su estado es `docs/auditoria-v1.md`; aquí solo las decisiones.
+
+### Decisiones
+
+- **Medir antes de opinar.** `capture:f50` (todas las rutas × móvil y
+  escritorio × con y sin sesión, consola, peticiones y red lenta) y
+  `journey:f50` (el recorrido de una persona nueva y los casos feos) quedan en
+  el repositorio: la siguiente auditoría compara con los mismos números.
+- **Pines que se tapan: se separan, no se agrupan.** Con catorce pines, una
+  burbuja con número esconde nombres y obliga a un toque más; separarlos en
+  corro deja cada uno tocable y vuelven a su sitio al acercarse. Agrupar se
+  replantea cuando haya cientos.
+- **Mapa sin botón de cuenta.** No correspondía a nada del mapa; la cuenta está
+  en Perfil y en cada acción que la pide. `verify:f23` cambia de intención en
+  ese punto: comprueba la pestaña Perfil, no el botón.
+- **Encuadre por límites, no por centro.** El centro fijo dejaba Malabo fuera
+  en un móvil. `verify:f42` ya no exige "2,10 N · 9,90 E" sino un centro dentro
+  del país.
+- **Atribución del mapa propia**, en una línea fija: el control de MapLibre
+  quedaba debajo de la tarjeta, y OSM exige que se vea.
+- **MapLibre se carga al abrir el mapa** (`import()` dinámico) y su worker se
+  copia en `postinstall` a `public/vendor/maplibre/` (no se commitea).
+- **Feed vacío: datos de zona primero.** La regla de no encabezar el feed con
+  datos protege a las publicaciones; sin ninguna, el dato es lo único útil.
+  Al final de un feed corto, "Estás al día" y adónde ir, en vez de "No hay más
+  publicaciones".
+- **El id de quien mira sale de la sesión, no del perfil.** Con `profile.id`
+  cada pantalla pública se cargaba dos veces.
+- **`textMuted` pasa AA** (#9AA4B2 → #6B7480): lo usa la línea de procedencia.
+- **Migración `010` escrita, sin aplicar**: `verified` solo desde el servidor y
+  topes en los textos de `profiles`. Es lo único de seguridad que no podía
+  esperar a abrir a desconocidos.
+- **Ningún botón se llama igual que el central de la barra.** "Crear
+  publicación" en el feed vacío chocaba con él: confunde al lector de pantalla
+  y tumbaba `verify:ui` y `verify:f14` con la base vacía.

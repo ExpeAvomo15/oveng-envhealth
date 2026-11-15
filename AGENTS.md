@@ -76,6 +76,21 @@ notaría torpeza?". La última auditoría contra ese listón está en
    `@`, que se siguen en cadena) tiene que quedar **por debajo de 150k
    caracteres**: un archivo se enlaza, nunca se importa.
 
+## Día de migraciones (desde la 010)
+
+Las migraciones nuevas se **escriben numeradas** (`010`, `011`, …) pero **no
+se aplican una a una**: se aplican todas juntas al final, el "día de
+migraciones", siguiendo `docs/DIA_DE_MIGRACIONES.md`, que cada tarea amplía con
+sus instrucciones y con lo que queda por verificar. Mientras tanto:
+
+- La app **degrada con gracia** donde falte una (patrón F5.1): comprueba una
+  vez si la columna o la tabla existe y, si no, no ofrece lo que fallaría.
+- Se verifica **ya** todo lo que no dependa de ellas (interfaz, validaciones,
+  flujos simulados interceptando Supabase en el navegador), y lo que sí
+  depende queda **listado como pendiente** en ese documento.
+- Antes de entregar una migración se prueba la cadena entera en un Postgres
+  en memoria (PGlite, fuera del repositorio).
+
 ## Cosas que NO hacer
 
 - No instalar dependencias fuera de las tareas del plan sin avisar.

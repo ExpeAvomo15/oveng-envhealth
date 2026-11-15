@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar, Text } from '@/components/ui';
 import type { Profile } from '@/lib/database.types';
+import { getPublicZone } from '@/lib/profile-zone';
 import { joinedLabel, profileName, type ProfileCounts as Counts } from '@/lib/profiles';
 import { colors, radius, screenPadding, spacing } from '@/theme';
 
@@ -30,6 +31,17 @@ export function ProfileHeader({
   onPressAvatar?: () => void;
 }) {
   const name = profileName(profile);
+  const [zone, setZone] = useState<{ id: string; label: string | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    getPublicZone(profile.id)
+      .then((label) => live && setZone({ id: profile.id, label }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [profile.id]);
+  const publicZone = zone?.id === profile.id ? zone.label : null;
 
   return (
     <View style={styles.body}>
@@ -72,6 +84,15 @@ export function ProfileHeader({
         {profile.bio ? <Text variant="body">{profile.bio}</Text> : null}
 
         <View style={styles.meta}>
+          {/* "Ciudad, País" de su zona, si la persona lo ha querido (F5.2). */}
+          {publicZone && publicZone !== profile.location ? (
+            <View style={styles.metaItem} accessibilityLabel={`Zona: ${publicZone}`}>
+              <Ionicons name="navigate-outline" size={14} color={colors.textSecondary} />
+              <Text variant="caption" color="textSecondary">
+                {publicZone}
+              </Text>
+            </View>
+          ) : null}
           {profile.location ? (
             // Con nombre accesible propio: el icono y el texto son dos nodos
             // y un lector de pantalla los lee como fragmentos sueltos.

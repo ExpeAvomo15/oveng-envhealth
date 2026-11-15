@@ -300,6 +300,23 @@ null`) dice quién: nulo es contenido del seed. La app la enseña con la etiquet
   tienen `created_by`.
 - La portada va a `post-images/{uid}/`, con sus políticas de siempre.
 
+### Iniciativas como eventos (F5.2, migraciones `012`–`015`)
+
+- **`entities.starts_at`** (`012`): cuándo es. Obligatoria (`check`) en las de
+  la comunidad y futura al crearla (política); un trigger rechaza nombre o
+  descripción con lenguaje de pago o enlaces y mover la fecha al pasado.
+- **`initiative_participants`** (`013`): `(entity_id, user_id)`, PK compuesta.
+  Lectura pública; unirse y salirse, solo en nombre propio y solo a futuras.
+- **Recordatorios** (`014`): `notifications` gana `entity_id`, `actor_id`
+  nullable y los tipos `reminder_day` y `reminder_soon`; un índice único
+  impide repetirlos. `sync_my_reminders()` (la llama la app al abrirse, solo
+  para quien llama) y `sync_all_reminders()` (para pg_cron, sin EXECUTE desde
+  la app). Salirse borra los avisos sin leer.
+- **`profile_zones`** (`015`): la localidad de cada persona, con coordenadas a
+  dos decimales (`check`). Solo la lee su dueña; `public_profile_zones` enseña
+  "Ciudad, País", sin coordenadas, si `visible`. Tabla aparte porque
+  `profiles` se lee entera sin cuenta.
+
 ### Mensajes 1 a 1 (F4.6, migración `008`)
 
 Lo **único privado** del producto: todo lo demás se lee sin cuenta, una
@@ -539,6 +556,10 @@ Viven en `supabase/migrations/`:
 | `009_comments.sql` | Comentarios, `messages.shared_post_id` para enviar una publicación por mensaje y `notifications` con sus triggers (F4.7). |
 | `010_profile_guards.sql` | `verified` solo lo cambia `service_role` (trigger) y topes de longitud en los textos de `profiles` (F5.0). **Escrita, pendiente de aplicar.** |
 | `011_community_initiatives.sql` | Iniciativas de la comunidad: `entities.created_by`, políticas de INSERT y UPDATE, límite de tres al día, administradora automática y que no se reclamen (F5.1). **Escrita, pendiente de aplicar.** |
+| `012_initiative_events.sql` | `entities.starts_at`, obligatorio y futuro en las de la comunidad; guardarraíl anti-monetario (F5.2). **Pendiente.** |
+| `013_initiative_participants.sql` | Unirse a una iniciativa: `initiative_participants` (F5.2). **Pendiente.** |
+| `014_initiative_reminders.sql` | Recordatorios en la campana: `notifications.entity_id`, tipos `reminder_day`/`reminder_soon`, `sync_my_reminders()` (F5.2). **Pendiente.** |
+| `015_profile_zones.sql` | La zona de cada persona: `profile_zones` (privada) y la vista `public_profile_zones` (F5.2). **Pendiente.** |
 
 Cada una va envuelta en `begin; … commit;`: si algo falla a mitad, no queda nada
 aplicado a medias.
@@ -571,17 +592,9 @@ medias, pero tampoco aplica la mitad buena.
     `messages`—. Hasta aplicarla, la app sigue funcionando: el feed cuenta 0
     comentarios, el chat lee sin la columna y la publicación dice "Los
     comentarios todavía no están disponibles". Después, `npm run verify:f47`.
-12. Repetir con `010_profile_guards.sql` (F5.0). Si alguna fila de `profiles` ya
-    se pasa de un tope (60 el nombre, 150 la biografía, 80 la ubicación, 500 la
-    URL del avatar), falla entera y no aplica nada: recortarla antes. La app
-    funciona igual sin ella. Para comprobarla, en el SQL Editor con una cuenta
-    cualquiera:
-    `update public.profiles set verified = true where id = '<UUID>';` hecho
-    como `authenticated` (como en el paso 5 de [03b](03b_VERIFICACION_SQL.md)) debe dejar
-    `verified` en `false`.
-13. Repetir con `011_community_initiatives.sql` (F5.1), **después** de la
-    `005`. Hasta aplicarla, "Crea tu iniciativa" no aparece. Después,
-    `npm run verify:f51` comprueba la RLS en negativo y el flujo entero.
+12. **Desde la `010`, no una a una:** se aplican todas juntas el día de
+    migraciones, en el orden y con las comprobaciones de
+    [DIA_DE_MIGRACIONES.md](DIA_DE_MIGRACIONES.md).
 
 Si el paso 4 devuelve un error de permisos al crear políticas sobre
 `storage.objects`, crear las mismas reglas desde **Storage → Policies** en el

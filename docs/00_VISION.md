@@ -22,6 +22,14 @@ fricción—. Lo que Instagram no tiene es lo que hace a OVENG: el dato ambienta
 vivo, el mapa, Turismo Verde y Empleo. Lo primero es el listón; lo segundo, el
 motivo para estar aquí y no allí.
 
+### Qué es una iniciativa
+
+Una **acción ambiental práctica y concreta**: limpiar una playa, plantar
+árboles, proteger animales. Con **fecha, hora y lugar** —si no, no es una
+iniciativa, es una intención—, y **no monetaria**: OVENG conecta manos, no
+dinero. Ni colectas, ni ventas, ni enlaces de pago. La gente se **une** a ella,
+la app le avisa el día antes, y aparece a quien vive cerca. Fijado en F5.2.
+
 ### Qué lo diferencia
 
 - **Lo ambiental es contenido social, no un panel aparte.** Una medición, una
