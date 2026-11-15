@@ -30,6 +30,15 @@ iniciativa, es una intención—, y **no monetaria**: OVENG conecta manos, no
 dinero. Ni colectas, ni ventas, ni enlaces de pago. La gente se **une** a ella,
 la app le avisa el día antes, y aparece a quien vive cerca. Fijado en F5.2.
 
+Con una iniciativa la relación es **una sola: unirse**. No se sigue —seguir es
+para personas, lugares y empresas—. Crearla la **publica** en el feed de quien
+la organiza, con su botón para unirse, y el perfil de cada persona enseña las
+que **organiza** y en las que **participa**. Y es **autocontenida**: no admite
+enlaces externos. Se organiza dentro de OVENG —la gente se une aquí y se habla
+por el chat—, porque una iniciativa que manda a otra web deja de pasar aquí. El
+único enlace externo del ecosistema es la web oficial en el perfil de una
+**entidad**. Fijado en F5.4.
+
 ### Qué lo diferencia
 
 - **Lo ambiental es contenido social, no un panel aparte.** Una medición, una

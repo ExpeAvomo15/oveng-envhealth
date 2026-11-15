@@ -75,7 +75,8 @@
     "journey:f50": "node --env-file=.env scripts/journey-f50.mjs",
     "postinstall": "node scripts/vendor-maplibre.mjs",
     "verify:f51": "node --env-file=.env scripts/verify-f51.mjs",
-    "verify:f52": "node --env-file=.env scripts/verify-f52.mjs"
+    "verify:f52": "node --env-file=.env scripts/verify-f52.mjs",
+    "verify:f54": "node --env-file=.env scripts/verify-f54.mjs"
   },
   "private": true
 }

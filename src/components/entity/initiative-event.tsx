@@ -199,8 +199,16 @@ export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk }: 
         </Pressable>
       ) : null}
 
-      {/* --- Unirme --- */}
-      {past ? null : current?.available ? (
+      {/*
+        --- Unirme ---
+        Quien la organiza no se une a la suya (F5.4): ya está, y su perfil la
+        enseña bajo «Organiza».
+      */}
+      {past ? null : viewerId !== null && viewerId === entity.created_by ? (
+        <Text variant="caption" color="textSecondary" style={styles.centered}>
+          La organizas tú. Quien se una aparecerá aquí, y te escribirá por el chat.
+        </Text>
+      ) : current?.available ? (
         <View style={styles.block}>
           <Button
             label={

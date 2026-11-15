@@ -254,7 +254,7 @@ try {
     // Con fecha futura: desde F5.2 (012) una iniciativa sin fecha no entra.
     const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
     const tryInsert = (who, row) =>
-      who.from('entities').insert({ name: `Prueba ${stamp}`, category: 'residuos', starts_at: soon, ...row }).select('id');
+      who.from('entities').insert({ name: `Prueba ${stamp}`, category: 'residuos', starts_at: soon, lat: 1.86, lng: 9.77, location_name: 'Bata', ...row }).select('id');
     const neg = [
       ['un anónimo no crea nada', anon, { slug: `f51-anon-${stamp}`, type: 'iniciativa' }],
       ['nadie crea una empresa', users.a, { slug: `f51-emp-${stamp}`, type: 'empresa', created_by: ids.a }],

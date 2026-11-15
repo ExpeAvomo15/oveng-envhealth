@@ -133,9 +133,8 @@ Un perfil por cuenta. No se crea desde la app: lo crea el trigger al registrarse
 | `verified`     | `boolean`     | Cuenta verificada (empresas e iniciativas). |
 | `created_at`   | `timestamptz` | |
 
-**Ojo: `verified` lo puede cambiar su dueño** mientras no se aplique la
-migración `010` (F5.0), que la congela con un trigger para todo rol que no sea
-`service_role`. La `010` pone también tope a `display_name` (60), `bio` (150),
+**`verified` solo lo cambia `service_role`** desde la migración `010` (F5.0,
+aplicada el 2026-11-15): un trigger la congela para todo otro rol. La `010` pone también tope a `display_name` (60), `bio` (150),
 `location` (80) y `avatar_url` (500), los mismos que la app
 (`PROFILE_LIMITS`).
 
@@ -316,6 +315,26 @@ null`) dice quién: nulo es contenido del seed. La app la enseña con la etiquet
   dos decimales (`check`). Solo la lee su dueña; `public_profile_zones` enseña
   "Ciudad, País", sin coordenadas, si `visible`. Tabla aparte porque
   `profiles` se lee entera sin cuenta.
+
+### Iniciativas: anuncio, perfil y ciclo de vida (F5.4, migración `016`)
+
+- **El anuncio reutiliza `posts.entity_id`** (`007`), sin columna nueva: crear
+  una iniciativa publica un post de quien la organiza con `entity_id` = la
+  iniciativa y su portada como imagen. Lo que distingue un anuncio de una
+  publicación etiquetada en un lugar es el **tipo** de la entidad. El feed
+  incrusta la iniciativa con `joined_count` y `my_join` (filtrado por el
+  lector, como `my_like`) para pintar «Unirme» sin otra consulta.
+- **Perfil:** "Organiza" es `entities.created_by`; "Participa",
+  `initiative_participants.user_id`. Las dos son de lectura pública.
+- **Sin seguir iniciativas.** `entity_follows` sigue admitiendo cualquier
+  entidad; la app ya no lo ofrece para iniciativas ni lo lee. Las filas que
+  hubiera se **conservan** sin efecto (no se borra lo que alguien hizo).
+- **`016` (escrita, sin aplicar):** `created_by` pasa a `on delete cascade`
+  —borrar una cuenta borra sus iniciativas en vez de dejarlas sin dueña y con
+  aspecto de curadas—; un trigger retira los anuncios al borrar una
+  iniciativa; y las de la comunidad necesitan lugar (`entities_community_place`,
+  `not valid`). Hoy la app no borra iniciativas: cubre borrar una cuenta y la
+  retirada con `service_role`.
 
 ### Mensajes 1 a 1 (F4.6, migración `008`)
 
@@ -554,12 +573,13 @@ Viven en `supabase/migrations/`:
 | `007_post_entities.sql` | Lugar etiquetado en una publicación: `posts.entity_id` e índice (F4.4). |
 | `008_messages.sql` | Mensajes 1 a 1: `blocks`, `conversations`, `messages`, la función `is_blocked_between`, el trigger `touch_conversation` y la publicación de Realtime (F4.6). |
 | `009_comments.sql` | Comentarios, `messages.shared_post_id` para enviar una publicación por mensaje y `notifications` con sus triggers (F4.7). |
-| `010_profile_guards.sql` | `verified` solo lo cambia `service_role` (trigger) y topes de longitud en los textos de `profiles` (F5.0). **Escrita, pendiente de aplicar.** |
-| `011_community_initiatives.sql` | Iniciativas de la comunidad: `entities.created_by`, políticas de INSERT y UPDATE, límite de tres al día, administradora automática y que no se reclamen (F5.1). **Escrita, pendiente de aplicar.** |
-| `012_initiative_events.sql` | `entities.starts_at`, obligatorio y futuro en las de la comunidad; guardarraíl anti-monetario (F5.2). **Pendiente.** |
-| `013_initiative_participants.sql` | Unirse a una iniciativa: `initiative_participants` (F5.2). **Pendiente.** |
-| `014_initiative_reminders.sql` | Recordatorios en la campana: `notifications.entity_id`, tipos `reminder_day`/`reminder_soon`, `sync_my_reminders()` (F5.2). **Pendiente.** |
-| `015_profile_zones.sql` | La zona de cada persona: `profile_zones` (privada) y la vista `public_profile_zones` (F5.2). **Pendiente.** |
+| `010_profile_guards.sql` | `verified` solo lo cambia `service_role` (trigger) y topes de longitud en los textos de `profiles` (F5.0). **Aplicada el 2026-11-15.** |
+| `011_community_initiatives.sql` | Iniciativas de la comunidad: `entities.created_by`, políticas de INSERT y UPDATE, límite de tres al día, administradora automática y que no se reclamen (F5.1). **Aplicada el 2026-11-15.** |
+| `012_initiative_events.sql` | `entities.starts_at`, obligatorio y futuro en las de la comunidad; guardarraíl anti-monetario (F5.2). **Aplicada el 2026-11-15.** |
+| `013_initiative_participants.sql` | Unirse a una iniciativa: `initiative_participants` (F5.2). **Aplicada el 2026-11-15.** |
+| `014_initiative_reminders.sql` | Recordatorios en la campana: `notifications.entity_id`, tipos `reminder_day`/`reminder_soon`, `sync_my_reminders()` (F5.2). **Aplicada el 2026-11-15.** |
+| `015_profile_zones.sql` | La zona de cada persona: `profile_zones` (privada) y la vista `public_profile_zones` (F5.2). **Aplicada el 2026-11-15.** |
+| `016_initiative_lifecycle.sql` | La iniciativa cae con su organizadora, su anuncio se retira con ella y las de la comunidad necesitan lugar (F5.4). **Escrita, pendiente de aplicar.** |
 
 Cada una va envuelta en `begin; … commit;`: si algo falla a mitad, no queda nada
 aplicado a medias.
@@ -594,7 +614,9 @@ medias, pero tampoco aplica la mitad buena.
     comentarios todavía no están disponibles". Después, `npm run verify:f47`.
 12. **Desde la `010`, no una a una:** se aplican todas juntas el día de
     migraciones, en el orden y con las comprobaciones de
-    [DIA_DE_MIGRACIONES.md](DIA_DE_MIGRACIONES.md).
+    [DIA_DE_MIGRACIONES.md](DIA_DE_MIGRACIONES.md). De la `010` a la `015`,
+    aplicadas el 2026-11-15; la `016` (F5.4) espera al siguiente, con sus
+    instrucciones en ese mismo documento.
 
 Si el paso 4 devuelve un error de permisos al crear políticas sobre
 `storage.objects`, crear las mismas reglas desde **Storage → Policies** en el
@@ -668,7 +690,8 @@ mismo.
 
 **Lo rápido, desde la terminal**, con la clave anónima, la misma que la app:
 `npm run verify:auth` (001 y 002), `npm run verify:f21` (003), `npm run verify:f44`
-(005–007), `verify:f46` (008), `verify:f47` (009) y `verify:f51` (011).
+(005–007), `verify:f46` (008), `verify:f47` (009), `verify:f51` (011) y
+`verify:f54` (013 y lo que monta F5.4 encima).
 
 La comprobación a mano en el SQL Editor —RLS activado en cada tabla, el
 recuento de políticas, el trigger de registro, Storage, y las pruebas de RLS en
@@ -690,9 +713,9 @@ razonamiento; las demás siguen abiertas en el backlog de @docs/plan.md.
    estructuradas pertenecen a las entidades y a las capas del mapa, no al
    contenido social. Ver la decisión en el
    [archivo de notas, F1.4](notas-archivo-f0-f2.md#2026-09-18--f14-composición-de-publicaciones).
-3. **`verified` es escribible por su dueño** hasta aplicar la `010`. Con ella,
-   un trigger la congela para todo rol que no sea `service_role`: la insignia
-   solo se pone desde el servidor. El flujo de verificación (quién la pide y
+3. ~~**`verified` es escribible por su dueño.**~~ **Resuelto con la `010`**
+   (aplicada el 2026-11-15): un trigger la congela para todo rol que no sea
+   `service_role`, así que la insignia solo se pone desde el servidor. El flujo de verificación (quién la pide y
    quién la concede) sigue en el backlog.
 4. ~~**`likes` no es la valoración comunitaria.**~~ **Resuelto en F2.1/F2.4:**
    `likes` sigue siendo el "me gusta" de una publicación, y la valoración de la

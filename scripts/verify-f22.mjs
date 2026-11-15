@@ -324,6 +324,12 @@ try {
   step('9. Seguir una entidad');
 
   if (followsReady) {
+    // F5.4: las iniciativas no se siguen (la relación es Unirme). Se sigue una
+    // empresa: "Todo" y "EcoGuinea", como en verify:demo (Empleo enseña
+    // ofertas, no páginas, y Turismo Verde abre su propia pantalla).
+    await page.getByRole('tab', { name: 'Todo' }).click();
+    await page.getByRole('textbox', { name: 'Buscar' }).fill('EcoGuinea');
+    await page.waitForTimeout(2500);
     const followButton = page.getByRole('button', { name: 'Seguir' }).first();
     await followButton.click();
     await page.waitForTimeout(2500);

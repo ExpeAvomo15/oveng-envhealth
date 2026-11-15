@@ -330,6 +330,8 @@ export default function EntityScreen() {
 
   const category = environmentalCategories[entity.category];
   const place = [entity.location_name, entity.country].filter(Boolean).join(' · ');
+  // F5.4: una iniciativa no se sigue; la relación es Unirme.
+  const isInitiative = entity.type === 'iniciativa';
 
   return (
     <Screen padded={false}>
@@ -383,9 +385,15 @@ export default function EntityScreen() {
             </View>
           ) : null}
 
-          <Text variant="caption" color="textMuted">
-            {current.followers === 1 ? '1 seguidor' : `${current.followers} seguidores`}
-          </Text>
+          {/*
+            Con las iniciativas la relación es una: **Unirme** (F5.4). Seguir
+            queda para lugares y empresas; aquí no hay seguidores que contar.
+          */}
+          {isInitiative ? null : (
+            <Text variant="caption" color="textMuted">
+              {current.followers === 1 ? '1 seguidor' : `${current.followers} seguidores`}
+            </Text>
+          )}
         </View>
 
         {/*
@@ -394,20 +402,22 @@ export default function EntityScreen() {
         */}
         {session === null ? (
           <Button
-            label="Inicia sesión para seguir y valorar"
+            label={isInitiative ? 'Inicia sesión para valorar' : 'Inicia sesión para seguir y valorar'}
             variant="secondary"
             fullWidth
             onPress={() => router.push('/welcome')}
           />
         ) : (
           <View style={styles.actions}>
-            <Button
-              label={current.following ? 'Siguiendo' : 'Seguir'}
-              variant={current.following ? 'secondary' : 'primary'}
-              loading={busy}
-              onPress={toggleFollow}
-              style={styles.action}
-            />
+            {isInitiative ? null : (
+              <Button
+                label={current.following ? 'Siguiendo' : 'Seguir'}
+                variant={current.following ? 'secondary' : 'primary'}
+                loading={busy}
+                onPress={toggleFollow}
+                style={styles.action}
+              />
+            )}
             <Button
               label={current.mine ? 'Cambiar valoración' : 'Valorar'}
               variant="secondary"

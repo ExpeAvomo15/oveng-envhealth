@@ -16,9 +16,11 @@ import type { PickedImage } from '@/lib/images';
 import {
   communityInitiativesAvailable,
   createInitiative,
+  hasLink,
   ACTION_TYPES,
   INITIATIVE_LIMITS,
   initiativeErrorMessage,
+  LINK_MESSAGE,
   updateInitiative,
   VAGUE_MESSAGE,
   validateInitiative,
@@ -119,6 +121,9 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
   const [error, setError] = useState<string | null>(null);
 
   const startsAt = fromInputs(day, time);
+  // Autocontenidas (F5.4): el aviso sale en cuanto aparece un enlace, también
+  // al pegarlo, no solo al pulsar Crear.
+  const linkPasted = hasLink(`${name} ${description}`);
   const today = toDayInput(new Date());
 
   async function pickCover() {
@@ -134,6 +139,12 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
     if (saving) return;
     // Lo difuso se rechaza aquí, en llano, antes de tocar la base (F5.2).
     const problem = validateInitiative({ name, description, category, place: zone, startsAt });
+    // El enlace ya lo dice el aviso de debajo del campo, que se va al quitarlo:
+    // repetirlo abajo dejaría un error que no desaparece (F5.4).
+    if (problem === LINK_MESSAGE) {
+      setError(null);
+      return;
+    }
     if (problem || category === null || zone === null || startsAt === null) {
       setError(problem ?? VAGUE_MESSAGE);
       return;
@@ -153,8 +164,12 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
         showToast('Iniciativa actualizada.');
         router.replace(`/entidad/${editing.slug}`);
       } else {
-        const slug = await createInitiative(userId, { name, description, category, place: zone, cover, startsAt });
-        showToast('¡Tu iniciativa ya está en OVENG!');
+        const { slug, posted } = await createInitiative(userId, { name, description, category, place: zone, cover, startsAt });
+        showToast(
+          posted
+            ? '¡Tu iniciativa ya está en OVENG! La hemos publicado en tu perfil.'
+            : '¡Tu iniciativa ya está en OVENG! No hemos podido publicarla en tu perfil.',
+        );
         router.replace(`/entidad/${slug}`);
       }
     } catch (cause) {
@@ -205,6 +220,12 @@ function InitiativeForm({ userId, editing }: { userId: string; editing: EntityRe
           maxLength={INITIATIVE_LIMITS.description}
           hint={`${description.length}/${INITIATIVE_LIMITS.description}`}
         />
+
+        {linkPasted ? (
+          <View accessibilityLiveRegion="polite">
+            <Callout tone="info">{LINK_MESSAGE}</Callout>
+          </View>
+        ) : null}
 
         <View style={styles.group}>
           <Text variant="label" color="textSecondary">

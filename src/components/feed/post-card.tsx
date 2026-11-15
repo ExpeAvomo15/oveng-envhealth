@@ -12,6 +12,7 @@ import { likePost, unlikePost, type FeedPost } from '@/lib/feed';
 import { relativeTime } from '@/lib/time';
 import { colors, radius, spacing } from '@/theme';
 
+import { InitiativeBar, InitiativeCover } from './initiative-attachment';
 import { PostText } from './post-text';
 import { ShareSheet } from './share-sheet';
 
@@ -105,13 +106,17 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
   }
 
   const hasImage = Boolean(post.imageUrl);
+  const initiative = post.initiative;
+  // Una iniciativa sin foto ocupa el sitio de la foto con su módulo (F5.4), así
+  // que su texto va como pie, igual que con foto.
+  const hasMedia = hasImage || initiative !== null;
   const caption = (
     <PostText
       content={post.content}
       collapsed={flush && Boolean(onPressBody)}
       // Con foto, el texto es su pie: "usuario texto". Sin foto, el texto es
       // la publicación y va solo, arriba.
-      author={hasImage ? authorName : undefined}
+      author={hasMedia ? authorName : undefined}
     />
   );
 
@@ -148,6 +153,19 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
             Lugar de Turismo Verde etiquetado (F4.4), bajo el nombre como la
             ubicación en Instagram. Pulsable propio, hermano del autor.
           */}
+          {/* La iniciativa anunciada (F5.4): su lugar bajo el nombre, hacia la ficha. */}
+          {initiative?.locationName ? (
+            <Pressable
+              onPress={() => router.push(`/entidad/${initiative.slug}`)}
+              accessibilityRole="link"
+              accessibilityLabel={`En ${initiative.locationName}. Ver la iniciativa`}
+              style={({ pressed }) => [styles.place, pressed && styles.pressed]}>
+              <Text variant="caption" numberOfLines={1}>
+                {initiative.locationName}
+              </Text>
+            </Pressable>
+          ) : null}
+
           {post.place ? (
             <Pressable
               onPress={() => router.push(`/entidad/${post.place!.slug}`)}
@@ -164,12 +182,19 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
         <ChatButton personId={post.author.id} personName={authorName} size={32} />
       </View>
 
+      {/*
+        La iniciativa sin foto: su módulo va fuera del pulsable del cuerpo,
+        porque es un pulsable propio (lleva a la ficha) y en web el clic
+        burbujearía.
+      */}
+      {initiative && !hasImage ? <InitiativeCover initiative={initiative} /> : null}
+
       <Pressable
         onPress={onPressBody}
         disabled={!onPressBody}
         accessibilityRole={onPressBody ? 'link' : undefined}
         accessibilityLabel={onPressBody ? 'Ver la publicación' : undefined}
-        style={styles.body}>
+        style={[styles.body, initiative && !hasImage && styles.hidden]}>
         {hasImage ? (
           <Image
             source={{ uri: post.imageUrl! }}
@@ -178,10 +203,13 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
             transition={150}
             accessibilityLabel="Imagen de la publicación"
           />
-        ) : (
+        ) : hasMedia ? null : (
           <View style={flush && styles.inset}>{caption}</View>
         )}
       </Pressable>
+
+      {/* "Unirme" sin salir del feed (F5.4). */}
+      {initiative ? <InitiativeBar initiative={initiative} viewerId={profile?.id ?? null} /> : null}
 
       <View style={[styles.actions, flush && styles.inset]}>
         <Action
@@ -211,7 +239,7 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
           <Text variant="bodyStrong">{likes === 1 ? '1 Me gusta' : `${likes} Me gusta`}</Text>
         ) : null}
 
-        {hasImage ? (
+        {hasMedia ? (
           <Pressable onPress={onPressBody} disabled={!onPressBody} accessible={false}>
             {caption}
           </Pressable>
@@ -337,6 +365,9 @@ const styles = StyleSheet.create({
   time: {
     textTransform: 'uppercase',
     marginTop: 2,
+  },
+  hidden: {
+    display: 'none',
   },
   pressed: {
     opacity: 0.5,

@@ -718,3 +718,40 @@ viejo, **falla** en ese punto: la prueba caza el fallo.
 - **Sin la `011`, la app no ofrece crear** (comprueba la columna una vez). Se
   probó la cadena 001→011 en PGlite (Postgres en memoria, solo en el
   scratchpad) con 20 casos de RLS antes de entregarla.
+
+## 2026-11-08 — F5.2: iniciativas como eventos concretos
+
+Encargo del autor: una iniciativa es una **acción práctica con día, hora y
+lugar**, no monetaria (00_VISION.md). Y una regla nueva de flujo: el **día de
+migraciones** (AGENTS.md).
+
+### Decisiones
+
+- **Recordatorios: los genera la app al abrirse**, no pg_cron. La campana
+  solo se ve con la app abierta, así que `sync_my_reminders()` al arrancar
+  basta, funciona en el plan gratuito sin nada que programar y no depende de
+  que el proyecto esté despierto. `sync_all_reminders()` queda lista para
+  pg_cron, que hará falta con email o push. Que pg_cron esté en el plan
+  gratuito se comprueba el día de migraciones.
+- **Un recordatorio no tiene actor**: `actor_id` pasa a nullable solo para
+  ellos (el `check` lo exige por tipo). Los tipos nuevos del enum se comparan
+  como texto en el `check`: un valor recién añadido no se puede usar como enum
+  en la misma transacción.
+- **Mini-mapa estático, no MapLibre**: las teselas de OSM colocadas a mano,
+  con el marcador en su píxel. Cero WebGL, cero gestos, no roba el scroll, y
+  no descarga el trozo de 1,1 MB de MapLibre para enseñar un punto.
+- **La zona, en su propia tabla**: `profiles` se lee entera sin cuenta (RLS
+  filtra filas, no columnas). `profile_zones` es privada y la vista pública
+  solo deja salir "Ciudad, País". Dos decimales impuestos por la base.
+- **Fecha con los selectores del navegador** (`<input type="date">` y
+  `"time"`): en el móvil abren el calendario del sistema, sin dependencias.
+  En nativo, dos campos de texto (la app no se publica en nativo).
+- **«Unirme» sustituye a «Quiero participar»** en las iniciativas con fecha;
+  el chat queda como «Hablar con quien lo organiza». Las curadas (sin fecha)
+  conservan el chat de F5.1.
+- **El «+» abre la hoja solo si se pueden crear iniciativas**; si no, va
+  directo al compositor como siempre. Las verificaciones lo abren con
+  `scripts/lib/compose.mjs`, que vale para los dos casos.
+- **Verificar sin base, simulando**: `verify:f52` intercepta en el navegador
+  las tablas nuevas y comprueba interfaz y lógica; lo que solo la base puede
+  decir está en `docs/DIA_DE_MIGRACIONES.md`.

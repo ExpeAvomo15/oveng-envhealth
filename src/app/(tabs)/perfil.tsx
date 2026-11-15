@@ -7,6 +7,7 @@ import {
   AdministeredPages,
   ImpactCard,
   ProfileHeader,
+  ProfileInitiatives,
   ProfilePosts,
   ProfileTabs,
   ProfileTopBar,
@@ -194,9 +195,11 @@ export default function ProfileScreen() {
         <CreateInitiativeCta />
       </View>
 
-      <ProfileTabs active={tab} onChange={setTab} />
+      <ProfileTabs active={tab} onChange={setTab} own />
 
-      {tab === 'publicaciones' ? (
+      {tab === 'iniciativas' ? (
+        userId ? <ProfileInitiatives userId={userId} own /> : null
+      ) : tab === 'publicaciones' ? (
         // Espera al contador: así, al volver de publicar, el número nuevo recarga
         // la lista, y la primera carga no se pide dos veces.
         userId && !countsLoading ? (

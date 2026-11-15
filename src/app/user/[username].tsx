@@ -3,8 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { ProfileHeader, ProfilePosts, ProfileTabs, ProfileTopBar, type ProfileTab } from '@/components/profile';
-import { Button, Callout, Screen, Text } from '@/components/ui';
+import { ProfileHeader, ProfileInitiatives, ProfilePosts, ProfileTabs, ProfileTopBar, type ProfileTab } from '@/components/profile';
+import { Button, Callout, Screen } from '@/components/ui';
 
 import { NotFoundState } from '@/components/ui/not-found-state';
 import { useAuth } from '@/hooks/use-auth';
@@ -279,22 +279,12 @@ export default function PublicProfileScreen() {
         </View>
       ) : null}
 
-      <ProfileTabs active={tab} onChange={setTab} />
+      <ProfileTabs active={tab} onChange={setTab} own={isOwnProfile} />
 
-      {tab === 'publicaciones' ? (
-        <ProfilePosts authorId={profile.id} viewerId={viewerId} own={isOwnProfile} version={counts.posts} />
+      {tab === 'iniciativas' ? (
+        <ProfileInitiatives userId={profile.id} own={isOwnProfile} />
       ) : (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Ionicons name="bookmark-outline" size={28} color={colors.iconPrimary} />
-          </View>
-          <Text variant="subtitle" style={styles.centered}>
-            Guardados
-          </Text>
-          <Text variant="caption" color="textSecondary" style={styles.centered}>
-            Los guardados de otras cuentas son privados.
-          </Text>
-        </View>
+        <ProfilePosts authorId={profile.id} viewerId={viewerId} own={isOwnProfile} version={counts.posts} />
       )}
     </Screen>
   );
@@ -337,24 +327,5 @@ const styles = StyleSheet.create({
   inset: {
     paddingHorizontal: screenPadding,
     paddingTop: spacing.md,
-  },
-  empty: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xxxl,
-    paddingHorizontal: screenPadding,
-  },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    borderColor: colors.iconPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  centered: {
-    textAlign: 'center',
   },
 });

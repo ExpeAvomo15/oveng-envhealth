@@ -81,14 +81,22 @@ export function EntityCard({
         </View>
       </Pressable>
 
-      <Button
-        label={following ? 'Siguiendo' : 'Seguir'}
-        variant={following ? 'secondary' : 'primary'}
-        size="sm"
-        loading={busy}
-        onPress={onToggleFollow}
-        style={styles.follow}
-      />
+      {/*
+        Una iniciativa no se sigue (F5.4): la relación es Unirme, y se hace en su
+        ficha o en su publicación. La fila entera lleva a la ficha.
+      */}
+      {entity.type === 'iniciativa' ? (
+        <Ionicons name="chevron-forward" size={18} color={colors.icon} />
+      ) : (
+        <Button
+          label={following ? 'Siguiendo' : 'Seguir'}
+          variant={following ? 'secondary' : 'primary'}
+          size="sm"
+          loading={busy}
+          onPress={onToggleFollow}
+          style={styles.follow}
+        />
+      )}
     </View>
   );
 }

@@ -36,6 +36,27 @@ export type FeedAuthor = {
 /** El lugar de Turismo Verde etiquetado en una publicación (F4.4). */
 export type FeedPlace = { id: string; slug: string; name: string };
 
+/**
+ * La iniciativa que anuncia una publicación (F5.4). Crear una iniciativa
+ * publica sola un post en el feed de quien la organiza, enlazado por la misma
+ * columna que el lugar de Turismo Verde (`posts.entity_id`, migración `007`):
+ * lo que lo distingue es el tipo de la entidad.
+ */
+export type FeedInitiative = {
+  id: string;
+  slug: string;
+  name: string;
+  startsAt: string;
+  locationName: string | null;
+  country: string | null;
+  category: string;
+  createdBy: string | null;
+  joinedCount: number;
+  joinedByViewer: boolean;
+  /** `false` sin la migración `013`: no se ofrece unirse. */
+  canJoin: boolean;
+};
+
 export type FeedPost = {
   id: string;
   content: string;
@@ -44,10 +65,25 @@ export type FeedPost = {
   createdAt: string;
   author: FeedAuthor;
   place: FeedPlace | null;
+  /** Si la publicación anuncia una iniciativa (F5.4). */
+  initiative: FeedInitiative | null;
   likesCount: number;
   likedByViewer: boolean;
   /** Comentarios (F4.7). Cero mientras no esté la migración `009`. */
   commentsCount: number;
+};
+
+type RawEntity = FeedPlace & {
+  type?: string;
+  starts_at?: string | null;
+  location_name?: string | null;
+  country?: string | null;
+  category?: string;
+  created_by?: string | null;
+  /** Ausentes sin la migración `013`. */
+  joined_count?: { count: number }[];
+  /** Solo con lector, filtrado por su id (como `my_like`). */
+  my_join?: { user_id: string }[];
 };
 
 /** Forma cruda que devuelve PostgREST para el select de abajo. */
@@ -58,7 +94,7 @@ type RawFeedRow = {
   hashtags: string[] | null;
   created_at: string;
   author: FeedAuthor | null;
-  place: FeedPlace | null;
+  place: RawEntity | null;
   likes_count: { count: number }[];
   /** Ausente sin la migración 009. */
   comments_count?: { count: number }[];
@@ -75,12 +111,27 @@ type RawFeedRow = {
 let placesAvailable = true;
 /** Lo mismo para `comments` (migración `009`, F4.7). */
 let commentsAvailable = true;
+/**
+ * Y para las iniciativas-evento (F5.4): `starts_at` y `created_by` (`011`,
+ * `012`) y quién se ha unido (`013`). Sin ellas el post se pinta como uno
+ * normal, sin botón.
+ */
+let initiativesAvailable = true;
 
-function baseSelect(): string {
+function placeSelect(withViewer: boolean): string {
+  if (!placesAvailable) return '';
+  const event = initiativesAvailable
+    ? `, type, starts_at, location_name, country, category, created_by,
+      joined_count:initiative_participants ( count )${withViewer ? ',\n      my_join:initiative_participants ( user_id )' : ''}`
+    : '';
+  return `place:entities!posts_entity_id_fkey ( id, slug, name${event} ),`;
+}
+
+function baseSelect(withViewer: boolean): string {
   return `
   id, content, image_url, hashtags, created_at,
   author:profiles!posts_author_id_fkey ( id, username, display_name, avatar_url, verified ),
-  ${placesAvailable ? 'place:entities!posts_entity_id_fkey ( id, slug, name ),' : ''}
+  ${placeSelect(withViewer)}
   ${commentsAvailable ? 'comments_count:comments!comments_post_id_fkey ( count ),' : ''}
   likes_count:likes!likes_post_id_fkey ( count )
 `;
@@ -95,7 +146,9 @@ function baseSelect(): string {
  * quien no tiene cuenta no ha dado ningún "me gusta".
  */
 function feedSelect(withViewer: boolean): string {
-  return withViewer ? `${baseSelect()},\n  my_like:likes!likes_post_id_fkey ( user_id )\n` : baseSelect();
+  return withViewer
+    ? `${baseSelect(true)},\n  my_like:likes!likes_post_id_fkey ( user_id )\n`
+    : baseSelect(false);
 }
 
 type QueryError = { code?: string; message?: string; details?: string };
@@ -119,6 +172,21 @@ function isMissingComments(error: QueryError | null): boolean {
   return missingRelation(error, /comments/);
 }
 
+function isMissingInitiatives(error: QueryError | null): boolean {
+  return missingRelation(error, /initiative_participants|starts_at|created_by|location_name|country|category/);
+}
+
+/**
+ * Con lector se filtra «me he unido» por su id, igual que `my_like`. Se aplica
+ * a cualquier consulta del feed a través de `withViewerFilters`.
+ */
+function viewerFilters<Q extends { eq: (column: string, value: string) => Q }>(query: Q, viewerId: string | null): Q {
+  if (!viewerId) return query;
+  let next = query.eq('my_like.user_id', viewerId);
+  if (placesAvailable && initiativesAvailable) next = next.eq('place.my_join.user_id', viewerId);
+  return next;
+}
+
 type QueryResult = { data: unknown; error: QueryError | null };
 
 /**
@@ -134,12 +202,19 @@ async function runFeedQuery(build: (select: string) => PromiseLike<QueryResult>,
   for (let attempt = 0; ; attempt += 1) {
     const triedPlaces = placesAvailable;
     const triedComments = commentsAvailable;
+    const triedInitiatives = initiativesAvailable;
     const result = await build(feedSelect(withViewer));
-    if (attempt < 2 && triedPlaces && isMissingPlace(result.error)) {
+    // Lo más específico primero: un error de las columnas de la iniciativa
+    // también menciona `entities`, y no hay que apagar el lugar por él.
+    if (attempt < 3 && triedPlaces && triedInitiatives && isMissingInitiatives(result.error)) {
+      initiativesAvailable = false;
+      continue;
+    }
+    if (attempt < 3 && triedPlaces && isMissingPlace(result.error)) {
       placesAvailable = false;
       continue;
     }
-    if (attempt < 2 && triedComments && isMissingComments(result.error)) {
+    if (attempt < 3 && triedComments && isMissingComments(result.error)) {
       commentsAvailable = false;
       continue;
     }
@@ -152,6 +227,9 @@ function toFeedPost(row: RawFeedRow): FeedPost | null {
   // pero el tipo lo admite y es mejor descartar que romper el feed entero.
   if (!row.author) return null;
 
+  const entity = row.place ?? null;
+  const isInitiative = entity?.type === 'iniciativa' && Boolean(entity.starts_at);
+
   return {
     id: row.id,
     content: row.content,
@@ -159,7 +237,23 @@ function toFeedPost(row: RawFeedRow): FeedPost | null {
     hashtags: row.hashtags ?? [],
     createdAt: row.created_at,
     author: row.author,
-    place: row.place ?? null,
+    place: entity && !isInitiative ? { id: entity.id, slug: entity.slug, name: entity.name } : null,
+    initiative:
+      entity && isInitiative
+        ? {
+            id: entity.id,
+            slug: entity.slug,
+            name: entity.name,
+            startsAt: entity.starts_at!,
+            locationName: entity.location_name ?? null,
+            country: entity.country ?? null,
+            category: entity.category ?? 'biodiversidad',
+            createdBy: entity.created_by ?? null,
+            joinedCount: entity.joined_count?.[0]?.count ?? 0,
+            joinedByViewer: (entity.my_join?.length ?? 0) > 0,
+            canJoin: entity.joined_count !== undefined,
+          }
+        : null,
     likesCount: row.likes_count[0]?.count ?? 0,
     likedByViewer: (row.my_like?.length ?? 0) > 0,
     commentsCount: row.comments_count?.[0]?.count ?? 0,
@@ -217,9 +311,7 @@ export async function fetchFeed({
       .order('created_at', { ascending: false })
       .limit(FEED_PAGE_SIZE);
 
-    if (viewerId) {
-      query = query.eq('my_like.user_id', viewerId);
-    }
+    query = viewerFilters(query, viewerId);
     if (mode === 'siguiendo' && authorIds) {
       query = query.in('author_id', authorIds);
     }
@@ -244,10 +336,7 @@ export async function fetchFeed({
 export async function getPost(postId: string, viewerId: string | null): Promise<FeedPost | null> {
   // Sin lector, igual que el feed: no se pide `my_like` (ver feedSelect).
   const { data, error } = await runFeedQuery((select) => {
-    let query = supabase.from('posts').select(select).eq('id', postId);
-    if (viewerId) {
-      query = query.eq('my_like.user_id', viewerId);
-    }
+    const query = viewerFilters(supabase.from('posts').select(select).eq('id', postId), viewerId);
     return query.maybeSingle();
   }, viewerId !== null);
 
@@ -289,7 +378,7 @@ export async function fetchPlacePosts(entityId: string, viewerId: string | null,
       .eq('entity_id', entityId)
       .order('created_at', { ascending: false })
       .limit(limit);
-    if (viewerId) query = query.eq('my_like.user_id', viewerId);
+    query = viewerFilters(query, viewerId);
     return query;
   }, viewerId !== null);
   if (error) {
@@ -316,7 +405,7 @@ export async function fetchAuthorPosts(authorId: string, viewerId: string | null
       .eq('author_id', authorId)
       .order('created_at', { ascending: false })
       .limit(limit);
-    if (viewerId) query = query.eq('my_like.user_id', viewerId);
+    query = viewerFilters(query, viewerId);
     return query;
   }, viewerId !== null);
   if (error) throw error;

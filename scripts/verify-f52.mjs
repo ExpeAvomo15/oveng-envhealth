@@ -141,8 +141,20 @@ const EVENT = {
   website: null,
   verified: false,
   created_at: new Date().toISOString(),
-  created_by: myId,
+  // F5.4: quien organiza no se une a la suya, así que la ficha simulada es de
+  // otra persona (simulada también) y la cuenta de prueba puede unirse.
+  created_by: '0f540000-0000-4000-8000-00000000000f',
   starts_at: new Date(Date.now() + 5 * DAY + 2 * 3_600_000).toISOString(),
+};
+const ORGANIZER = {
+  id: EVENT.created_by,
+  username: `organiza${stamp}`,
+  display_name: 'Olga Organiza',
+  avatar_url: null,
+  bio: null,
+  location: null,
+  verified: false,
+  created_at: new Date().toISOString(),
 };
 const PAST = { ...EVENT, id: '5f2e0000-0000-4000-8000-000000000053', slug: `ya-celebrada-${stamp}`, name: 'Plantada del año pasado', starts_at: new Date(Date.now() - 30 * DAY).toISOString() };
 const person = (n) => ({ id: `0000000${n}-0000-4000-8000-00000000000${n}`, username: `vecina${n}`, display_name: `Vecina ${n}`, avatar_url: null });
@@ -156,7 +168,7 @@ const NEAR = [
 const NEAR_PEOPLE = { 'a0000000-0000-4000-8000-000000000001': 9, 'a0000000-0000-4000-8000-000000000002': 1, 'a0000000-0000-4000-8000-000000000003': 4 };
 
 async function simulate(page, { zone = null, joined = false } = {}) {
-  const state = { joined, posts: [], zoneSaved: null };
+  const state = { joined, posts: [], announcements: [], zoneSaved: null };
   const faces = [person(1), person(2), person(3)];
   const reply = (r, rows, total = rows.length) => {
     const single = (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
@@ -177,7 +189,8 @@ async function simulate(page, { zone = null, joined = false } = {}) {
     if (table === 'entities') {
       if (method === 'POST') {
         state.posts.push(JSON.parse(r.request().postData() ?? '{}'));
-        return r.fulfill({ status: 201, contentType: 'application/json', body: '' });
+        // F5.4: la app pide el id de vuelta para publicar el anuncio.
+        return r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: EVENT.id }) });
       }
       if (q.includes('select=created_by')) return reply(r, []);
       if (q.includes(`slug=eq.${EVENT.slug}`)) return reply(r, [EVENT]);
@@ -205,6 +218,12 @@ async function simulate(page, { zone = null, joined = false } = {}) {
       );
       return reply(r, list, list.length);
     }
+    // El anuncio que crear una iniciativa publica solo (F5.4): se apunta.
+    if (table === 'posts' && method === 'POST') {
+      state.announcements.push(JSON.parse(r.request().postData() ?? '{}'));
+      return r.fulfill({ status: 201, contentType: 'application/json', body: '' });
+    }
+    if (table === 'profiles' && method === 'GET' && q.includes(`id=eq.${ORGANIZER.id}`)) return reply(r, [ORGANIZER]);
     if (table === 'profile_zones') {
       if (method === 'POST') {
         state.zoneSaved = JSON.parse(r.request().postData() ?? '{}');
@@ -327,6 +346,10 @@ try {
     if (sent && sent.type === 'iniciativa' && sent.created_by === myId && sent.starts_at === expected && sent.lat && sent.category === 'residuos') {
       ok(`se envía como iniciativa, propia, con su fecha (${sent.starts_at}) y sus coordenadas`);
     } else bad(`lo enviado: ${JSON.stringify(sent)}`);
+    const announced = state.announcements.at(-1);
+    if (announced && announced.entity_id === EVENT.id && announced.author_id === myId && announced.content.includes(sent?.name ?? '∅')) {
+      ok('y publica sola su anuncio, enlazado a la iniciativa (F5.4)');
+    } else bad(`el anuncio enviado: ${JSON.stringify(announced)}`);
     if (route(page).startsWith('/entidad/')) ok('y abre su página');
     else bad(`tras crear, la app está en ${route(page)}`);
   }

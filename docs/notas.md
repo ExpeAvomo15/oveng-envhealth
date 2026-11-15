@@ -33,10 +33,14 @@ El porqué de cada una, enlazado.
 - Comentarios: lectura libre; borra su autor **o el de la publicación**; nadie edita. El número es un agregado, como los "me gusta", no una columna. [F4.7]
 - Mensajes: lo **único privado**. RLS dice quién y `grant update (columna)` dice qué; Realtime aplica la misma RLS. Solicitud antes de conversar; denunciar y moderar, obligatorios antes de abrir al público. [F4.6]
 - "Tu zona" es **elegida**, no detectada, y una zona es un recuadro de coordenadas, no un país. [F2.5]
-- `verified` solo desde el servidor y topes en los textos de `profiles`: migración `010`, **pendiente de aplicar**. [F5.0]
-- Iniciativas de la comunidad: solo tipo iniciativa, en nombre propio, tres al día, administradora automática, no se reclaman: `011`, **pendiente de aplicar**. [F5.1]
-- Una iniciativa es un **evento**: fecha futura obligatoria, sin dinero ni enlaces, se une la gente, avisos en la campana el día antes; la zona de cada persona es una localidad a dos decimales, privada. `012`–`015`, pendientes. [F5.2]
+- `verified` solo desde el servidor y topes en los textos de `profiles`: migración `010`. [F5.0]
+- Iniciativas de la comunidad: solo tipo iniciativa, en nombre propio, tres al día, administradora automática, no se reclaman: `011`. [F5.1]
+- Una iniciativa es un **evento**: fecha futura obligatoria, sin dinero ni enlaces, se une la gente, avisos en la campana el día antes; la zona de cada persona es una localidad a dos decimales, privada. `012`–`015`. [F5.2]
 - **Día de migraciones**: desde la `010` se escriben y se aplican juntas; lista en `docs/DIA_DE_MIGRACIONES.md`. [F5.2]
+- Con una iniciativa la relación es **Unirme**, no Seguir; crearla publica su anuncio (`posts.entity_id` a la iniciativa); el perfil enseña «Organiza» y «Participa», públicas. [F5.4]
+- Iniciativas **autocontenidas**: sin enlaces externos (aviso al pegar, `012` en la base); el único enlace externo es la web de una entidad. [F5.4]
+- La iniciativa **cae con su organizadora** y su anuncio con ella; las de la comunidad, con lugar: `016`, **pendiente de aplicar**. [F5.4]
+- 010–015 **aplicadas el 2026-11-15**. [F5.4]
 
 ### Interfaz
 
@@ -69,6 +73,7 @@ El porqué de cada una, enlazado.
 - Al cambiar una pantalla se pasan también las verificaciones que la atraviesan. [F2.3]
 - Cada script limpia solo su subdirectorio de capturas; lo manual va en `docs/verificacion/produccion/`. [diag-0927]
 - `service_role` solo en el shell; la limpieza borra solo `@ovengtest.dev`, fijo en el código. [F1.6]
+- La limpieza borra las **iniciativas** de una cuenta de prueba antes que la cuenta: sin dueña parecerían curadas. [F5.4]
 - Cada verificación **termina** borrando sus cuentas de prueba y **empieza** borrando las que queden (red de seguridad), si la clave está exportada en el shell; sin ella avisa y sigue. `verify:all` falla si queda residuo. Nunca dos baterías a la vez. [cierre-1017]
 - **Latido anti-pausa**: `keepalive.yml` lee una entidad cada dos días; el plan gratuito de Supabase pausa a los ~7 días sin actividad. [cierre-1017]
 - Supabase: URL base sin `/rest/v1`; "Confirm email" desactivado (reactivarlo exige SMTP propio); rechaza `@example.com`. [verif-f11]
@@ -111,6 +116,77 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
   el icono y el splash nativos siguen siendo los de Expo.
 
 ---
+
+## 2026-11-15 — F5.4: iniciativas con «Unirme», anuncio en el feed y perfil
+
+Encargo del autor, con sus decisiones de producto ya tomadas: con una
+iniciativa la relación es una (Unirme), crearla la publica, el perfil enseña
+las que organiza y en las que participa, y son autocontenidas. Antes, el **día
+de migraciones**: el autor aplicó 010–015.
+
+### Día de migraciones (antes de empezar)
+
+- **La primera batería con la base completa dio 15 de 21, sin ningún fallo de
+  la app**: pruebas que suponían la base sin migraciones (`f52`), que tras
+  registrarse se llegaba al feed (ahora pregunta «¿Dónde estás?»: `ui`, `mvp`,
+  `demo`) y que toda entidad es curada y tiene coordenadas (`f21`, `f23`,
+  `demo`). Actualizadas en `0e51b62`.
+- **Un fallo real de la limpieza de pruebas:** al borrar una cuenta de prueba,
+  sus iniciativas se quedaban **sin dueña** (`created_by` en `set null`) y
+  pasaban por contenido curado. La limpieza las borra antes; `f21` señala
+  cualquier huérfana; las cuatro que había las borró el autor a mano. Lo mismo
+  le pasaría a una persona real: lo cierra la `016`.
+
+### Decisiones
+
+- **El anuncio reutiliza `posts.entity_id`** (la etiqueta de lugar de F4.4),
+  sin columna nueva: lo que lo distingue es el tipo de la entidad. Lo crea la
+  app justo después de la iniciativa —dos escrituras—; si la segunda falla, la
+  iniciativa se queda y se dice, porque perderla por no poder anunciarla sería
+  peor. Un trigger lo haría atómico, pero exigiría migración para algo que la
+  app resuelve.
+- **«Unirme» en el post**, como el «me gusta»: optimista, guardado con la
+  iniciativa a la que pertenece (FlatList recicla), sin salir del feed; un
+  doble toque no hace dos escrituras y la clave primaria tampoco lo permitiría.
+  El estado sale de la base en la misma consulta del feed (`my_join`, filtrado
+  por el lector como `my_like`).
+- **Quien organiza no se une a la suya**: en su post pone «Organizas» y en la
+  ficha «La organizas tú». Ya está; su perfil la enseña bajo «Organiza».
+- **Sin foto, un módulo plano** (gris, glifo, título, cuándo y dónde) ocupa el
+  sitio de la foto: la regla 1 de F5.3, no un degradado de marca.
+- **Seguir iniciativas: se retira de la interfaz, no de la base.** Las filas de
+  `entity_follows` que hubiera se conservan sin efecto —nadie las lee para
+  iniciativas— en vez de borrar algo que alguien hizo. Valorar sigue.
+- **Participar es público**, como pedía el encargo. No veo razón de privacidad
+  nueva: la ficha ya enseñaba quién se ha unido desde F5.2. La que sí hay —que
+  unirse dice dónde estará alguien un día concreto— ya existía allí.
+- **«Guardados» solo en el perfil propio**: en uno ajeno era una pestaña que
+  solo decía que es privado.
+- **Enlaces: el aviso es más ancho que la base.** La `012` rechaza `http` y
+  `www.`; la app avisa también de un dominio suelto (`wa.me/…`, `bit.ly/…`)
+  al pegarlo, al crear y al editar. Pulsar Crear con un enlace no repite el
+  aviso abajo: se quedaba aunque se quitara el enlace (lo cazó `verify:f54`).
+- **`016`, escrita y sin aplicar**: iniciativa en cascada con su organizadora,
+  retirar su anuncio al borrarla («Iniciativa ya no disponible» habría dejado
+  posts anunciando nada, y sin migración no se distingue un anuncio de una
+  publicación normal una vez perdido el enlace) y lugar obligatorio en la base.
+  Probada 001→016 en PGlite, instalado solo en el scratchpad.
+- **El plan de F0–F2 pasa a su archivo** (`docs/plan-archivo-f0-f2.md`,
+  íntegro y enlazado): con F5.4 lo que arranca cada sesión pasaba de 150k
+  caracteres (156k); queda en 140k.
+- **La web oficial de una entidad no se enseña**: el campo existe, pero el seed
+  solo tiene direcciones `*.example`. Backlog.
+
+### Comprobado
+
+- **Paso 1, en la demo publicada** y con la base completa: el «+» ofrece
+  Publicación e Iniciativa y crear funciona de punta a punta
+  (`docs/verificacion/f54/00-*`).
+- `verify:f54` contra la base real. `verify:all` (ya con 22): veinte a la
+  primera; `f22` seguía la primera entidad del chip Iniciativas (ahora sigue
+  EcoGuinea) y la simulación de `f52` no devolvía el id al crear ni tenía otra
+  organizadora. Puestas al día y en verde por separado. Sin la clave de
+  servicio en el shell, las cuentas de prueba de esta sesión siguen en Auth.
 
 ## 2026-11-15 — F5.3: el sistema visual de Instagram, en verde OVENG
 
@@ -168,40 +244,3 @@ históricos.
   queda como comprobación manual.
 - Las capturas sin interfaz usan DejaVu Sans (es lo que hay en el entorno),
   más ancha que la fuente de un móvil: en un teléfono el texto ocupa menos.
-
-## 2026-11-08 — F5.2: iniciativas como eventos concretos
-
-Encargo del autor: una iniciativa es una **acción práctica con día, hora y
-lugar**, no monetaria (00_VISION.md). Y una regla nueva de flujo: el **día de
-migraciones** (AGENTS.md).
-
-### Decisiones
-
-- **Recordatorios: los genera la app al abrirse**, no pg_cron. La campana
-  solo se ve con la app abierta, así que `sync_my_reminders()` al arrancar
-  basta, funciona en el plan gratuito sin nada que programar y no depende de
-  que el proyecto esté despierto. `sync_all_reminders()` queda lista para
-  pg_cron, que hará falta con email o push. Que pg_cron esté en el plan
-  gratuito se comprueba el día de migraciones.
-- **Un recordatorio no tiene actor**: `actor_id` pasa a nullable solo para
-  ellos (el `check` lo exige por tipo). Los tipos nuevos del enum se comparan
-  como texto en el `check`: un valor recién añadido no se puede usar como enum
-  en la misma transacción.
-- **Mini-mapa estático, no MapLibre**: las teselas de OSM colocadas a mano,
-  con el marcador en su píxel. Cero WebGL, cero gestos, no roba el scroll, y
-  no descarga el trozo de 1,1 MB de MapLibre para enseñar un punto.
-- **La zona, en su propia tabla**: `profiles` se lee entera sin cuenta (RLS
-  filtra filas, no columnas). `profile_zones` es privada y la vista pública
-  solo deja salir "Ciudad, País". Dos decimales impuestos por la base.
-- **Fecha con los selectores del navegador** (`<input type="date">` y
-  `"time"`): en el móvil abren el calendario del sistema, sin dependencias.
-  En nativo, dos campos de texto (la app no se publica en nativo).
-- **«Unirme» sustituye a «Quiero participar»** en las iniciativas con fecha;
-  el chat queda como «Hablar con quien lo organiza». Las curadas (sin fecha)
-  conservan el chat de F5.1.
-- **El «+» abre la hoja solo si se pueden crear iniciativas**; si no, va
-  directo al compositor como siempre. Las verificaciones lo abren con
-  `scripts/lib/compose.mjs`, que vale para los dos casos.
-- **Verificar sin base, simulando**: `verify:f52` intercepta en el navegador
-  las tablas nuevas y comprueba interfaz y lógica; lo que solo la base puede
-  decir está en `docs/DIA_DE_MIGRACIONES.md`.

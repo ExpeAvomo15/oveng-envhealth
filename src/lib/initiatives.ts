@@ -1,4 +1,5 @@
 import type { EnvironmentalCategoryName, Entity } from './database.types';
+import { formatEventDate } from './dates';
 import { shrinkToJpeg, uploadImage, type PickedImage } from './images';
 import { supabase } from './supabase';
 
@@ -49,6 +50,22 @@ export const ACTION_TYPES: { category: EnvironmentalCategoryName; label: string 
 const MONEY =
   /(https?:\/\/|www\.|bizum|paypal|gofundme|kickstarter|verkami|\biban\b|transferencia|cuenta bancaria|donativo|donaci[oó]n|\bdonad\b|dona ya|crowdfunding|€|\$|\beuros?\b|\bprecio\b|\bpaga[rd]?\b|\bpago\b|\bcuota\b|\bentradas? a la venta)/i;
 
+/**
+ * Las iniciativas son **autocontenidas** (F5.4, 00_VISION.md): ni enlaces ni
+ * webs. Más ancho que el filtro de la `012` (que mira `http` y `www.`): aquí
+ * también un dominio suelto, "wa.me/…" o "bit.ly/…", para avisar al pegarlo.
+ */
+const LINK =
+  /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|org|net|es|me|ly|io|gq|info|app|link|site|online|co|eu|fr|uk)\b)/i;
+
+export const LINK_MESSAGE =
+  'Las iniciativas se organizan dentro de OVENG: la gente se une aquí y habláis por el chat.';
+
+/** ¿Lleva un enlace? Para avisar mientras se escribe o al pegar. */
+export function hasLink(text: string): boolean {
+  return LINK.test(text);
+}
+
 export const VAGUE_MESSAGE = 'Las iniciativas son acciones con día y lugar. ¿Cuándo y dónde será la vuestra?';
 
 /** Lo que falta o sobra, en llano; `null` si se puede guardar. */
@@ -60,6 +77,7 @@ export function validateInitiative(
   now = new Date(),
 ): string | null {
   if (draft.name.trim().length < INITIATIVE_NAME_MIN) return 'Ponle un título de al menos 3 letras.';
+  if (hasLink(`${draft.name} ${draft.description}`)) return LINK_MESSAGE;
   if (MONEY.test(`${draft.name} ${draft.description}`)) {
     return 'Las iniciativas son acciones voluntarias: sin pagos, donaciones ni enlaces.';
   }
@@ -114,18 +132,39 @@ export function initiativeErrorMessage(error: unknown): string {
   const message = String((error as { message?: string })?.message ?? '');
   if (/tres iniciativas hoy/i.test(message)) return 'Ya has creado tres iniciativas hoy. Vuelve mañana.';
   if (/sin pagos, donaciones ni enlaces/i.test(message)) return 'Las iniciativas son acciones voluntarias: sin pagos, donaciones ni enlaces.';
+  if (/sin lugar|entities_community_place/i.test(message)) return VAGUE_MESSAGE;
   if (/fecha tiene que ser futura/i.test(message)) return 'Esa fecha ya ha pasado. Elige un día y una hora que estén por llegar.';
   if (/entities_name_length/.test(message)) return 'El nombre tiene que tener entre 3 y 80 caracteres.';
   if (/row-level security/i.test(message)) return 'No tienes permiso para hacer esto con tu cuenta.';
   return 'No se ha podido guardar. Prueba otra vez.';
 }
 
-/** Crea la iniciativa y devuelve su slug, para abrir su página. */
-export async function createInitiative(userId: string, draft: InitiativeDraft): Promise<string> {
+/**
+ * El texto de la publicación que anuncia una iniciativa (F5.4): qué, cuándo y
+ * dónde, en llano. Sin `#`: no son etiquetas, y sin enlaces (las iniciativas
+ * son autocontenidas).
+ */
+export function initiativePostText(name: string, startsAt: Date, place: string): string {
+  return `Nueva iniciativa: ${name.trim()}. ${formatEventDate(startsAt)}, en ${place}. ¡Únete!`.slice(0, 500);
+}
+
+export type CreatedInitiative = {
+  slug: string;
+  /** `false` si la iniciativa se creó pero su publicación no: se avisa. */
+  posted: boolean;
+};
+
+/**
+ * Crea la iniciativa y **publica sola** su anuncio en el feed de quien la
+ * organiza (F5.4), con su foto si la tiene. Son dos escrituras: si la segunda
+ * falla, la iniciativa ya existe y no se deshace —se dice—, porque perder la
+ * iniciativa por no poder anunciarla sería peor.
+ */
+export async function createInitiative(userId: string, draft: InitiativeDraft): Promise<CreatedInitiative> {
   const coverUrl = draft.cover ? await uploadCover(userId, draft.cover) : null;
   const slug = initiativeSlug(draft.name);
 
-  const { error } = await supabase.from('entities').insert({
+  const { data: created, error } = await supabase.from('entities').insert({
     slug,
     name: draft.name.trim(),
     type: 'iniciativa',
@@ -138,9 +177,17 @@ export async function createInitiative(userId: string, draft: InitiativeDraft): 
     cover_image_url: coverUrl,
     created_by: userId,
     starts_at: draft.startsAt!.toISOString(),
-  });
+  }).select('id').single();
   if (error) throw error;
-  return slug;
+
+  const { error: postError } = await supabase.from('posts').insert({
+    author_id: userId,
+    content: initiativePostText(draft.name, draft.startsAt!, draft.place.name),
+    image_url: coverUrl,
+    hashtags: [],
+    entity_id: created.id,
+  });
+  return { slug, posted: !postError };
 }
 
 export type InitiativeChanges = Omit<InitiativeDraft, 'cover' | 'place'> & {

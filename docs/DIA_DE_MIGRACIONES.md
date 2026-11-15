@@ -59,6 +59,39 @@ npm run verify:f52
 npm run verify:all
 ```
 
+## Siguiente: la `016` (F5.4)
+
+Una sola, en *SQL Editor → New query*, pegando
+`supabase/migrations/016_initiative_lifecycle.sql` entero. Hasta aplicarla la
+app funciona igual: solo cambia qué pasa al **borrar**.
+
+| # | Archivo | Qué hace | Tarea |
+| - | ------- | -------- | ----- |
+| 7 | `016_initiative_lifecycle.sql` | La iniciativa cae con quien la organiza (`created_by` en cascada); al borrar una iniciativa se retira su anuncio; las de la comunidad necesitan lugar | F5.4 |
+
+Antes, comprobar que no queda ninguna iniciativa de la comunidad sin dueña (la
+cascada no las recoge, y el `check` del lugar es `not valid`):
+
+```sql
+select slug from public.entities where created_by is null and starts_at is not null;
+-- debe salir vacía
+```
+
+Probada encadenada (001 → 016) en PGlite con 15 casos: unirse solo en nombre
+propio y sin duplicar, retirar el anuncio al borrar la iniciativa, el post de
+un **lugar** se queda sin etiqueta, borrar la cuenta borra sus iniciativas y
+sus participantes, lo curado no se toca, y sin lugar no entra.
+
+**Después, contra la base real:**
+- [ ] `npm run verify:f51` y `npm run verify:f54` en verde (sus iniciativas por
+      API ya llevan lugar).
+- [ ] Borrar una cuenta de prueba que organiza una iniciativa con
+      participantes: la iniciativa, su anuncio y sus participantes desaparecen
+      (lo hace la limpieza de las verificaciones con la clave de servicio;
+      `verify:f21` cazaría una huérfana).
+- [ ] Insertar por API una iniciativa sin lugar falla con
+      `entities_community_place`.
+
 ## Hecho el 2026-11-15
 
 El autor aplicó de la `010` a la `015`. Comprobado desde la app con la clave
@@ -134,8 +167,11 @@ real el 2026-11-15.**
 
 **012–015 (F5.2)** — `verify:f52` las simula hoy; ese día, comprobar de verdad:
 - [ ] Crear una iniciativa sin fecha o en el pasado falla en la base, no solo
-      en el formulario; con "bizum", un enlace o "€", también.
-- [ ] Unirse: solo en nombre propio, solo a futuras; el contador real.
+      en el formulario; con "bizum", un enlace o "€", también. (Al **editar**,
+      un enlace ya lo rechaza la base: `verify:f54`.)
+- [x] Unirse: solo en nombre propio (`verify:f54`: nadie une a otra persona,
+      ni sin cuenta, ni la organizadora saca a nadie) y el contador real.
+      Que solo se una a futuras sigue sin probarse contra la base.
 - [ ] Recordatorios: unirse a una de mañana y abrir la app → «Mañana: …» en la
       campana, una sola vez; salirse la borra.
 - [ ] `sync_my_reminders` no crea avisos de otra persona; `sync_all_reminders`
@@ -146,9 +182,8 @@ real el 2026-11-15.**
 - [x] Registro → «¿Dónde estás?» → feed («Ahora no», en `ui`, `mvp` y
       `demo`); Editar perfil → «Tu zona» (`verify:f52`, paso 1). Guardar una
       zona de verdad sigue pendiente.
-- [ ] Una iniciativa creada **por API** sin lugar entra en la base: la `012`
-      exige fecha pero no coordenadas, así que «día, hora y lugar» solo lo
-      impone el formulario. A decidir en la `016` (F5.4).
+- [x] Una iniciativa creada **por API** sin lugar entraba en la base: la `012`
+      exige fecha pero no coordenadas. **Resuelto en la `016`** (F5.4), arriba.
 - [x] La hoja del «+» aparece (y el compositor se sigue abriendo desde ella:
       las verificaciones usan `scripts/lib/compose.mjs`).
 - [ ] «Iniciativas cerca de ti» con datos reales, en Inicio y en Buscar.
