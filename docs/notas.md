@@ -79,7 +79,7 @@ El porqué de cada una, enlazado.
 - La limpieza borra las **iniciativas** de una cuenta de prueba antes que la cuenta: sin dueña parecerían curadas. [F5.4]
 - Lo que una verificación **publica**, lo borra ella misma al acabar, sin esperar a la clave. [F5.5]
 - Cada verificación **termina** borrando sus cuentas de prueba y **empieza** borrando las que queden (red de seguridad). `verify:all` **no arranca sin la clave** (la base es la de producción) y falla si queda residuo. Nunca dos baterías a la vez. [cierre-1017] [F5.6]
-- **Latido anti-pausa**: `keepalive.yml` lee una entidad cada dos días; el plan gratuito de Supabase pausa a los ~7 días sin actividad. [cierre-1017]
+- **Latido anti-pausa**: `keepalive.yml` lee una entidad cada dos días; el plan gratuito de Supabase pausa a los ~7 días sin actividad. [cierre-1017] **No bastó**: pausado a finales de noviembre con el latido en verde. [F6.0]
 - Supabase: URL base sin `/rest/v1`; "Confirm email" desactivado (reactivarlo exige SMTP propio); rechaza `@example.com`. [verif-f11]
 - **Un proyecto de Supabase nuevo no hereda la config de Auth**: se repasa la checklist de @docs/01_ARQUITECTURA.md (Confirm email OFF, Site URL, Redirect URLs). [incidente-1108, archivo]
 - Chromium usa librerías de `~/.local/chromium-deps`; un `git push` con `HTTP 408` se arregla con `http.postBuffer` y HTTP/1.1. [verif-f11] [F2.4]
@@ -121,6 +121,37 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 
 ---
 
+## 2026-12-06 — F6.0: auditoría de estado y plan PWA + nativas
+
+Sin código. Informe y plan en [F6_PLAN.md](F6_PLAN.md).
+
+- **Supabase estaba pausado** (NXDOMAIN) desde ~28-nov con `keepalive.yml`
+  corriendo: verde el 27, rojo desde el 29. El latido de una lectura anónima
+  **no basta**, o la pausa vino por otra vía; nadie vio el correo de GitHub.
+  Restaurado por el autor durante la auditoría. Decidir Pro antes de F3.
+- 001–015 comprobadas contra la base por REST; la `016` no se ve por REST
+  (consulta SQL en F6_PLAN.md §5). **Restos de prueba a la vista**: el
+  bloqueante de v1 no se cerró.
+- Nativo: los bundles JS de Android e iOS compilan; nunca un build. Lo que no
+  funcionaría: mapa, ubicación, tarjetas (canvas) y `/restablecer`
+  (`window.location` no existe en React Native).
+- **Decisión propuesta:** SW escrito a mano y generado tras el export (sin
+  Workbox), red primero en navegación, nada de terceros en caché,
+  actualización con aviso y sin `skipWaiting` automático. Colores de la PWA en
+  blanco (F5.3). Push, después de F3 y con un emisor común web + nativo.
+- **Con la PWA, Resend + `token_hash` dejan de ser opcionales:** en iPhone la
+  app instalada no comparte almacenamiento con Safari, y el enlace PKCE se
+  abre en Safari.
+- `verify:all` **21/23**, sin residuo. `f14`: la prueba busca la vista
+  previa con `.first()` y coge una foto del feed oculta bajo el modal (desde
+  que hay posts con foto, 15-nov 21:07); no es el fallo de 6 s de F5.6.
+  `f43`: el `replaceState` tras `verifyOtp` **ya existe** y no aguanta; el
+  router reescribe la URL con el token. Arreglo: limpiar por el router. F6.1.
+- Identificador nativo **`com.avomo.oveng`**, confirmado por el autor.
+- SDK 57 con siete parches pendientes y SDK 58 disponible: subir **antes** del
+  primer build nativo.
+- Arranque de sesión en 147k de 150k: archivar las notas de F5 en F6.1.
+
 ## 2026-11-15 — F5.7: elegir fotos en el móvil y compositor a lo Instagram
 
 El autor: «en las publicaciones no deja poner una imagen; que sea como en
@@ -144,51 +175,3 @@ Instagram».
 - **Lección:** una prueba en Chromium no vale para gestos que Safari trata
   distinto; `verify:f14` simula ahora a Safari bloqueando las aperturas por
   código. No hay WebKit en esta máquina.
-
-## 2026-11-15 — F5.6: correo de recuperación y veredicto de v1
-
-Encargo del autor: SMTP fiable para Auth, repaso de la auditoría de F5.0 y
-veredicto, cerrando sin preguntar lo que se pueda comprobar.
-
-### Lo que pasó con el correo
-
-- **Me equivoqué al darlo por bueno.** Que Supabase **aceptara** un envío a la
-  dirección de prueba de Resend no decía por dónde salía. Con un buzón real
-  (mail.tm, por su API) se vio el correo de verdad: remitente
-  `noreply@mail.app.supabase.io`, plantilla por defecto y **enlace a
-  `localhost:3000`**: la Site URL seguía en el valor por defecto desde la
-  reconstrucción, y recuperar contraseña estaba **roto en producción**.
-  `verify:f43` no lo veía: mira el `redirect_to` que pide la app, no el que
-  usa Supabase.
-- Tras corregir el autor la URL Configuration, el flujo entero pasa en
-  producción. **Resend y la plantilla siguen sin aplicarse** tras dos intentos
-  (el remitente sigue siendo Supabase). Probable: el SMTP no llega a guardarse
-  activado, y Supabase solo aplica plantillas propias con SMTP propio.
-- **Método que queda:** pedir la recuperación a un buzón de mail.tm y leer el
-  correo por su API (remitente, asunto, enlace y cabeceras). Comprueba lo que
-  llega, no lo que se pidió.
-
-### Decisiones
-
-- **Enlace con `token_hash`** y `verifyOtp` en `/restablecer`, además del
-  `?code=` de PKCE: vale en cualquier navegador y los escáneres no lo gastan.
-  Espera a la plantilla.
-- **«Confirm email» sigue OFF**: añade un paso al registro.
-- **`verify:all` exige la clave de servicio.** La base de pruebas es la de
-  producción, y sin la clave nadie borra iniciativas ni cuentas: dos baterías
-  dejaron restos a la vista. Sustituye a «sin ella avisa y sigue».
-- **v1 = lista para F3** (listón del autor: 20–30 personas de confianza). Un
-  solo bloqueante —limpiar los restos con la clave—; lo de abrir a
-  desconocidos (moderación, privacidad, borrar cuenta, revisión de páginas,
-  Resend) va al backlog obligatorio. **Tag `v1.0`.**
-
-### Comprobado
-
-- Recuperar contraseña de punta a punta **en producción**, con buzón real.
-- `verify:f43`: un `token_hash` falso lo rechaza Supabase y la pantalla lo
-  explica; el válido se prueba si la clave está en el shell.
-- `verify:all`: 22 de 23; `f14` esperaba 6 s fijos tras publicar con imagen y
-  ahora espera a que la publicación exista.
-- Restos: dos cuentas fuera de `@ovengtest.dev` que la limpieza no borra
-  (`smtpmwi6q3iv` con `delivered+oveng-smtp@resend.dev` y la de mail.tm, sin
-  perfil), a borrar a mano en Authentication → Users.

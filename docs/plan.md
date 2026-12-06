@@ -374,6 +374,33 @@ funcionalidad nueva.
       avatar con una sonda local que no crea nada (`f51`/`f54` crean
       iniciativas, que sin la clave quedarían a la vista).
 
+## F6 — PWA instalable y camino a nativas
+
+Diagnóstico, estado comprobado y plan completo en
+**[F6_PLAN.md](F6_PLAN.md)** (se enlaza, no se importa). Cada fase se aprueba
+antes de empezar; tiendas para el público, fuera de F6 y detrás del backlog
+obligatorio.
+
+- [x] **F6.0 auditoría de estado y plan PWA + nativas** — sin código.
+      Supabase **estaba pausado** (NXDOMAIN, keepalive en rojo desde el
+      29-nov aunque corría); restaurado por el autor. 001–015 comprobadas
+      contra la base; restos de prueba aún a la vista; JS de Android e iOS
+      compila, nunca un build nativo. `verify:all` **21/23** sin residuo:
+      `f14` es defecto de la prueba (`.first()` coge una foto oculta del
+      feed) y `f43` es real e intermitente (el router vuelve a escribir el
+      `token_hash` en la URL). Clasificados en F6_PLAN.md §1.2.
+- [ ] **F6.1** base viva (latido reforzado, limpieza, token fuera de la URL
+      por el router, selector de `f14`, parches SDK 57, notas de F5 al
+      archivo).
+- [ ] **F6.2** PWA instalable (manifest blanco y maskable, meta de iOS).
+- [ ] **F6.3** service worker, «Hay una versión nueva» y sin conexión.
+- [ ] **F6.4** invitación a instalar.
+- [ ] **F6.5** SDK 58.
+- [ ] **F6.6** primer APK interno (EAS, `com.avomo.oveng`).
+- [ ] **F6.7** paridad nativa: ubicación y compartir.
+- [ ] **F6.8** mapa nativo.
+- [ ] **F6.9** TestFlight.
+
 ## Backlog post-demo
 
 Todo lo que se dejó fuera **a propósito**, agrupado y sin repetir. Nada de esto

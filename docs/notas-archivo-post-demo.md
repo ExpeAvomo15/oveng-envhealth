@@ -6,6 +6,54 @@ conservan íntegras y no se editan. Se enlaza, **nunca se importa con `@`**.
 
 ---
 
+## 2026-11-15 — F5.6: correo de recuperación y veredicto de v1
+
+Encargo del autor: SMTP fiable para Auth, repaso de la auditoría de F5.0 y
+veredicto, cerrando sin preguntar lo que se pueda comprobar.
+
+### Lo que pasó con el correo
+
+- **Me equivoqué al darlo por bueno.** Que Supabase **aceptara** un envío a la
+  dirección de prueba de Resend no decía por dónde salía. Con un buzón real
+  (mail.tm, por su API) se vio el correo de verdad: remitente
+  `noreply@mail.app.supabase.io`, plantilla por defecto y **enlace a
+  `localhost:3000`**: la Site URL seguía en el valor por defecto desde la
+  reconstrucción, y recuperar contraseña estaba **roto en producción**.
+  `verify:f43` no lo veía: mira el `redirect_to` que pide la app, no el que
+  usa Supabase.
+- Tras corregir el autor la URL Configuration, el flujo entero pasa en
+  producción. **Resend y la plantilla siguen sin aplicarse** tras dos intentos
+  (el remitente sigue siendo Supabase). Probable: el SMTP no llega a guardarse
+  activado, y Supabase solo aplica plantillas propias con SMTP propio.
+- **Método que queda:** pedir la recuperación a un buzón de mail.tm y leer el
+  correo por su API (remitente, asunto, enlace y cabeceras). Comprueba lo que
+  llega, no lo que se pidió.
+
+### Decisiones
+
+- **Enlace con `token_hash`** y `verifyOtp` en `/restablecer`, además del
+  `?code=` de PKCE: vale en cualquier navegador y los escáneres no lo gastan.
+  Espera a la plantilla.
+- **«Confirm email» sigue OFF**: añade un paso al registro.
+- **`verify:all` exige la clave de servicio.** La base de pruebas es la de
+  producción, y sin la clave nadie borra iniciativas ni cuentas: dos baterías
+  dejaron restos a la vista. Sustituye a «sin ella avisa y sigue».
+- **v1 = lista para F3** (listón del autor: 20–30 personas de confianza). Un
+  solo bloqueante —limpiar los restos con la clave—; lo de abrir a
+  desconocidos (moderación, privacidad, borrar cuenta, revisión de páginas,
+  Resend) va al backlog obligatorio. **Tag `v1.0`.**
+
+### Comprobado
+
+- Recuperar contraseña de punta a punta **en producción**, con buzón real.
+- `verify:f43`: un `token_hash` falso lo rechaza Supabase y la pantalla lo
+  explica; el válido se prueba si la clave está en el shell.
+- `verify:all`: 22 de 23; `f14` esperaba 6 s fijos tras publicar con imagen y
+  ahora espera a que la publicación exista.
+- Restos: dos cuentas fuera de `@ovengtest.dev` que la limpieza no borra
+  (`smtpmwi6q3iv` con `delivered+oveng-smtp@resend.dev` y la de mail.tm, sin
+  perfil), a borrar a mano en Authentication → Users.
+
 ## 2026-11-15 — F5.5: compartir con marca, tarjetas OVENG
 
 Encargo del autor, con las decisiones tomadas: compartir genera una
