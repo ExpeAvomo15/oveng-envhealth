@@ -1,9 +1,10 @@
 /**
  * Carga el contenido curado de entidades ambientales.
  *
- * Es contenido de producto, no datos de relleno: los lugares son reales, con
- * sus coordenadas, y las métricas de Monte Alén y del Río Ntem son exactamente
- * las que muestran los mockups de docs/design/.
+ * Es contenido de producto, no datos de relleno: **solo lugares reales** (los
+ * 18 de Turismo Verde de Guinea Ecuatorial y Andalucía), con sus coordenadas y
+ * sus métricas de referencia. Desde F6.4 no siembra empresas ni iniciativas
+ * inventadas: las de las pruebas viven en scripts/lib/fixtures.mjs.
  *
  * ## La clave `service_role`
  *
@@ -360,131 +361,10 @@ const entities = [
     verified: false,
   },
 
-  // --- Empresas --------------------------------------------------------------
-  {
-    slug: 'ecoguinea',
-    name: 'EcoGuinea',
-    type: 'empresa',
-    category: 'energia',
-    description:
-      'Energía renovable para comunidades sin red eléctrica. Instala microrredes solares en poblaciones del interior y forma a técnicos locales para mantenerlas.',
-    location_name: 'Malabo, Bioko Norte',
-    country: 'Guinea Ecuatorial',
-    lat: 3.75,
-    lng: 8.78,
-    website: 'https://ecoguinea.example',
-    verified: true,
-  },
-  {
-    slug: 'solaris-energy',
-    name: 'Solaris Energy',
-    type: 'empresa',
-    category: 'energia',
-    description:
-      'Energía solar a escala industrial. Desarrolla plantas fotovoltaicas y acuerdos de compra de energía en África occidental y el sur de Europa.',
-    location_name: 'Madrid',
-    country: 'España',
-    lat: 40.4168,
-    lng: -3.7038,
-    website: 'https://solarisenergy.example',
-    verified: true,
-  },
-  {
-    slug: 'greenfuture',
-    name: 'GreenFuture',
-    type: 'empresa',
-    category: 'residuos',
-    description:
-      'Tecnología limpia para la gestión de residuos: separación automatizada, compostaje industrial y trazabilidad de materiales recuperados.',
-    location_name: 'Barcelona',
-    country: 'España',
-    lat: 41.3874,
-    lng: 2.1686,
-    website: 'https://greenfuture.example',
-    verified: false,
-  },
-  {
-    slug: 'greentech-solutions',
-    name: 'GreenTech Solutions',
-    type: 'empresa',
-    category: 'energia',
-    description:
-      'Eficiencia energética para edificios y pequeña industria. Auditorías, sustitución de equipos y seguimiento del consumo en tiempo real.',
-    location_name: 'Bata, Litoral',
-    country: 'Guinea Ecuatorial',
-    lat: 1.865,
-    lng: 9.77,
-    website: 'https://greentech.example',
-    verified: true,
-  },
-  {
-    slug: 'aire-puro',
-    name: 'Aire Puro',
-    type: 'empresa',
-    category: 'aire',
-    description:
-      'Medición y mejora de la calidad del aire en entornos urbanos. Despliega sensores de bajo coste y publica los datos en abierto.',
-    location_name: 'Málaga',
-    country: 'España',
-    lat: 36.7213,
-    lng: -4.4214,
-    website: 'https://airepuro.example',
-    verified: false,
-  },
-
-  // --- Iniciativas -----------------------------------------------------------
-  {
-    slug: 'bosques-para-el-futuro',
-    name: 'Bosques para el futuro',
-    type: 'iniciativa',
-    category: 'biodiversidad',
-    description:
-      'Reforestación con especies autóctonas en la Guinea continental. Vivero comunitario, plantación en la época de lluvias y seguimiento de supervivencia a tres años.',
-    location_name: 'Bata, Litoral',
-    country: 'Guinea Ecuatorial',
-    lat: 1.858,
-    lng: 9.765,
-    verified: true,
-  },
-  {
-    slug: 'bosques-vivos',
-    name: 'Bosques Vivos',
-    type: 'iniciativa',
-    category: 'biodiversidad',
-    description:
-      'Conservación participativa en el entorno de Monte Alén: patrullas contra la caza furtiva, censos de fauna y educación ambiental en las escuelas del área.',
-    location_name: 'Monte Alén, Centro Sur',
-    country: 'Guinea Ecuatorial',
-    lat: 1.63,
-    lng: 10.27,
-    verified: true,
-  },
-  {
-    slug: 'rio-limpio-vida-sana',
-    name: 'Río limpio, vida sana',
-    type: 'iniciativa',
-    category: 'agua',
-    description:
-      'Limpieza comunitaria del río Ntem. Jornadas mensuales de recogida de residuos, puntos de reciclaje en la ribera y mediciones de calidad del agua antes y después.',
-    location_name: 'Bata, Litoral',
-    country: 'Guinea Ecuatorial',
-    lat: 2.33,
-    lng: 9.84,
-    verified: true,
-  },
-  {
-    slug: 'reforestacion-urbana-malaga',
-    name: 'Reforestación urbana Málaga',
-    type: 'iniciativa',
-    category: 'biodiversidad',
-    description:
-      'Arbolado para bajar la temperatura de la ciudad. Plantación de especies mediterráneas en barrios sin sombra, con riego por goteo y adopción vecinal de cada árbol.',
-    location_name: 'Málaga',
-    country: 'España',
-    lat: 36.7213,
-    lng: -4.4214,
-    verified: false,
-  },
+  // Empresas e iniciativas: **ya no se siembran** (F6.4). Eran inventadas, y
+  // en producción solo hay lugares reales y lo que crea la gente. Las que
+  // necesita una verificación están en scripts/lib/fixtures.mjs, y la propia
+  // verificación las crea al empezar y las borra al acabar.
 ];
 
 // =============================================================================

@@ -426,3 +426,17 @@ confirmado**.
   foto».
 - **Subir a TypeScript 7, ESLint 10 o gesture-handler 3**: mayores, sin
   necesidad; van con el SDK que los pida.
+
+---
+
+## Pendiente para F6.1 tras F6.4 (2026-12-06)
+
+- **Archivar F4 y F5** (plan y notas): el arranque de sesión quedó en 149.967 de
+  150.000 caracteres.
+- **Pruebas frágiles:** `f14` (selector `.first()`; hoy pasa porque el feed no
+  tiene fotos), `f46` (espera fija de 3 s antes de contar los no leídos) y `f52`
+  (el buscador de lugares de Open-Meteo sin simular).
+- `journey-f50` y `capture-screens` (fuera de la batería) aún buscan «EcoGuinea»:
+  pasarlos a los datos de prueba de `scripts/lib/fixtures.mjs`.
+- Recuperar contraseña: el error de envío («Error sending recovery email») sale
+  en inglés; traducirlo. La prueba en el iPhone instalado sigue pendiente.

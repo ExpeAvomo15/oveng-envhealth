@@ -635,7 +635,11 @@ otra. Si hay que rehacer una, se borra antes lo que creó.
 ### Después de aplicar
 
 **1. Cargar el contenido curado de las entidades.** `003` crea las tablas
-vacías; los catorce lugares, empresas e iniciativas los mete el seed. Escribe
+vacías; los **18 lugares** de Turismo Verde y sus métricas los mete el seed.
+Desde F6.4 **no siembra empresas ni iniciativas**: eran inventadas, y en
+producción solo hay lugares reales y lo que crea la gente. Las que necesita una
+verificación están en `scripts/lib/fixtures.mjs` (slug `prueba-…`): la propia
+verificación las crea con la clave y las borra al acabar. Escribe
 con `service_role` porque `entities` y `entity_metrics` **no tienen ninguna
 política de escritura** (ver más arriba), así que la clave se pasa solo en el
 momento de ejecutar y nunca se guarda en un fichero:
@@ -649,28 +653,19 @@ SUPABASE_SERVICE_ROLE_KEY='...' npm run seed:entities                # escribe
 > "Simulacro: no se ha escrito nada". Es fácil leerlo como un éxito. Si
 > `verify:f21` dice que `entities` está vacía, es que solo se pasó el simulacro.
 
-Los dos seeds comprueban **antes de escribir** que la clave es de verdad de
-servicio —la secreta, `sb_secret_…`, o la `service_role` antigua— y paran si
-reciben la publicable o la anónima. Con la clave equivocada cada fila llegaría
+El seed comprueba **antes de escribir** que la clave es de verdad de
+servicio —la secreta, `sb_secret_…`, o la `service_role` antigua— y para si
+recibe la publicable o la anónima. Con la clave equivocada cada fila llegaría
 como anónima y RLS la rechazaría con un error que despista (pasó en F4.4).
 
 Es idempotente por `slug`: repetirlo actualiza en vez de duplicar. **Desde
 F4.4 hay que repetirlo una vez**: las descripciones de los cinco lugares están
 reescritas para quien los visita.
 
-**2. Cargar las ofertas de empleo de ejemplo** (tras `006`). Mismo patrón y
-misma clave:
-
-```bash
-SUPABASE_SERVICE_ROLE_KEY='...' npm run seed:jobs -- --dry-run   # solo enumera
-SUPABASE_SERVICE_ROLE_KEY='...' npm run seed:jobs                # escribe
-```
-
-Ocho ofertas repartidas entre EcoGuinea, GreenTech, Bosques Vivos, Bosques
-para el futuro, Río limpio, Solaris, Aire Puro y Reforestación urbana Málaga,
-de los cuatro tipos. Van con `created_by` nulo, que la app enseña como
-**"Oferta de ejemplo"** y en las que no ofrece aplicar; sus direcciones usan
-el dominio reservado `.example`. Idempotente por entidad y título.
+**2. Ofertas de ejemplo: ya no hay** (F6.4). `seed:jobs` sembraba ocho en las
+empresas e iniciativas inventadas y se borró con ellas. Una oferta con
+`created_by` nulo sigue enseñándose como **"Oferta de ejemplo"**; hoy solo la
+crea `verify:f44`, como dato de prueba.
 
 **3. Regenerar los tipos**, que son la otra mitad del contrato:
 

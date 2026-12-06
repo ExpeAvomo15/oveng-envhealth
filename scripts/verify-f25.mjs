@@ -16,13 +16,19 @@ import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { serveStatic } from './lib/static-server.mjs';
-import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { finishTestRun, preCleanTestUsers, setupFixtures } from './lib/test-users.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
 
 // Antes de crear nada: recoge las cuentas de prueba de baterías anteriores.
 await preCleanTestUsers();
+// F6.4: el destacado de cada zona es una iniciativa, y en producción ya no hay
+// iniciativas de ejemplo: las de la prueba se crean aquí y las borra finishTestRun.
+if (!(await setupFixtures(['iniciativaGuinea', 'iniciativaMalaga']))) {
+  console.log('✗ Sin la clave de servicio no hay iniciativas que destacar: esta verificación la necesita.');
+  process.exit(1);
+}
 
 const ROOT = process.cwd();
 const SHOTS = join(ROOT, 'docs/verificacion/f25');
@@ -109,7 +115,7 @@ for (const [id, zone] of Object.entries(ZONES)) {
   if (gq.reference?.slug === 'rio-ntem') ok('la referencia de Guinea Ecuatorial es el Río Ntem');
   else bad(`la referencia de Guinea Ecuatorial es ${gq.reference?.slug}`);
 
-  if (gq.featured?.slug === 'rio-limpio-vida-sana') {
+  if (gq.featured?.slug === 'prueba-rio-limpio-vida-sana') {
     ok('el destacado de Guinea Ecuatorial es "Río limpio, vida sana" (misma categoría)');
   } else {
     bad(`el destacado de Guinea Ecuatorial es ${gq.featured?.slug}`);
@@ -122,7 +128,7 @@ for (const [id, zone] of Object.entries(ZONES)) {
   if (mal.reference === null) ok('Málaga NO tiene lugar medido: la tarjeta tendrá que decirlo');
   else bad(`Málaga tiene referencia ${mal.reference.slug} y no debería`);
 
-  if (mal.featured?.slug === 'reforestacion-urbana-malaga') {
+  if (mal.featured?.slug === 'prueba-reforestacion-urbana-malaga') {
     ok('Málaga sí tiene destacado: "Reforestación urbana Málaga"');
   } else {
     bad(`el destacado de Málaga es ${mal.featured?.slug}`);
@@ -386,7 +392,7 @@ try {
   await page.waitForTimeout(3500);
   {
     const path = new URL(page.url()).pathname.replace(basePath, '');
-    if (path === '/entidad/rio-limpio-vida-sana') ok(`el destacado lleva a ${path}`);
+    if (path === '/entidad/prueba-rio-limpio-vida-sana') ok(`el destacado lleva a ${path}`);
     else bad(`el destacado lleva a ${path}`);
   }
   await page.screenshot({ path: join(SHOTS, '06-desde-el-destacado.png') });

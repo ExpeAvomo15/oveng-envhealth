@@ -20,7 +20,7 @@ import { createClient } from '@supabase/supabase-js';
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
-import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { finishTestRun, preCleanTestUsers, setupFixtures } from './lib/test-users.mjs';
 import { skipZonePrompt } from './lib/zone-prompt.mjs';
 
 useLocalBrowserLibraries();
@@ -28,6 +28,12 @@ const { chromium } = await import('playwright');
 
 // Antes de crear nada: recoge las cuentas de prueba de baterías anteriores.
 await preCleanTestUsers();
+// F6.4: la empresa que se busca y se sigue es un dato de prueba (lib/fixtures.mjs):
+// en producción ya no hay empresas inventadas. La borra finishTestRun.
+if (!(await setupFixtures(['empresa']))) {
+  console.log('✗ Sin la clave de servicio no hay empresa que buscar ni seguir: la demo la necesita.');
+  process.exit(1);
+}
 
 const ROOT = process.cwd();
 const SHOTS = join(ROOT, 'docs/verificacion/demo');

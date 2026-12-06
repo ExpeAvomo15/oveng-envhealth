@@ -381,35 +381,23 @@ Diagnóstico, estado comprobado y plan completo en
 antes de empezar; tiendas para el público, fuera de F6 y detrás del backlog
 obligatorio.
 
-- [x] **F6.0 auditoría de estado y plan PWA + nativas** — sin código.
-      Supabase **estaba pausado** (NXDOMAIN, keepalive en rojo desde el
-      29-nov aunque corría); restaurado por el autor. 001–015 comprobadas
-      contra la base; restos de prueba aún a la vista; JS de Android e iOS
-      compila, nunca un build nativo. `verify:all` **21/23** sin residuo:
-      `f14` es defecto de la prueba (`.first()` coge una foto oculta del
-      feed) y `f43` es real e intermitente (el router vuelve a escribir el
-      `token_hash` en la URL). Clasificados en F6_PLAN.md §1.2.
-- [ ] **F6.1** base viva (latido reforzado, limpieza, selector de `f14`,
-      parches SDK 57, notas de F5 al archivo). El token de `f43`, hecho en
-      F6.2.
-- [x] **F6.2 PWA instalable completa** (junta F6.2–F6.4 del plan y el rojo
-      de `f43`) — manifest blanco con `id`, iconos de la tortuga-O blanca
-      sobre verde (192, 512, **maskable** 512, táctil 180: el mismo en iPhone
-      y Android), meta de iOS en `index.html` y `404.html`. **Service worker**
-      generado tras el export (`scripts/build-sw.mjs`): carcasa precacheada,
-      HTML red primero, nada fuera del origen; **«Hay una versión nueva ·
-      Actualizar»**; **«Sin conexión»** llana con «Reintentar» (y
-      `offline.html` de último recurso). **Invitación** solo en el feed:
-      botón en Chrome/Android, gesto de Safari en iPhone, 14 días tras la ×,
-      nunca ya instalada. **iPhone instalada:** «Entrar» y el feed dicen que
-      hay que entrar una vez; recuperar contraseña avisa de que el enlace se
-      abre en Safari. **`f43`:** el token sale de la URL por el router (el
-      `replaceState` lo deshacía expo-router). Verificado con
-      `npm run verify:f62` (manifest servido, iconos, SW, cero errores de
-      instalabilidad de Chrome, nada de terceros en caché, sin red, versión
-      nueva, invitaciones, token y enlaces en frío) y `verify:all` **23 de
-      24** sin residuo: `f43` en verde, `f14` sigue rojo (la prueba). Lighthouse
-      12 ya no tiene categoría PWA. Capturas en `docs/verificacion/f62/`.
+- [x] **F6.0 auditoría de estado y plan PWA + nativas** — sin código;
+      Supabase pausado y restaurado, rojos clasificados. [F6_PLAN.md](F6_PLAN.md).
+- [ ] **F6.1** base viva (latido reforzado, parches SDK 57, notas de F5 al
+      archivo) y **pruebas frágiles**: el selector de `f14` (pasa hoy solo
+      porque el feed no tiene fotos), la espera fija de 3 s de `f46` («quedan
+      2 sin leer»), y simular el buscador de lugares en `f52`. El token de
+      `f43`, hecho en F6.2; la limpieza, en F6.4.
+- [x] **F6.2 PWA instalable completa** (F6.2–F6.4 del plan, y `f43`) —
+      manifest e iconos de la tortuga (maskable), service worker con «Hay una
+      versión nueva · Actualizar», «Sin conexión», invitación a instalar, la
+      app instalada de iPhone explicada, y el token fuera de la URL por el
+      router. `verify:f62`; batería 23/24 (`f14`). Detalle en notas.md.
+- [x] **F6.4 producción sin datos inventados** — con OK del autor y copia
+      previa, fuera 10 entidades, 8 ofertas, 4 publicaciones y 2 cuentas de
+      prueba; quedan 3 personas y los 18 lugares. Seeds solo de lugares; las
+      pruebas crean sus datos (`prueba-…`). `verify:f64`; batería 24/25
+      (`f46`, F6.1). Detalle en notas.md.
 - [ ] **F6.5** SDK 58.
 - [ ] **F6.6** primer APK interno (EAS, `com.avomo.oveng`).
 - [ ] **F6.7** paridad nativa: ubicación y compartir.
@@ -426,7 +414,10 @@ es un olvido: cada línea dice por qué está aquí y no en el producto.
 - **Revisión al reclamar una página**: hoy es instantáneo y permite publicar
   ofertas con el nombre de una empresa. `pending` en la política de INSERT de
   `entity_admins` (migración) y una forma de aprobar.
-- **Correo con Resend y la plantilla con `token_hash`** (checklist de Auth).
+- **Dominio propio, verificado en Resend, antes de F3 o de Google Play.** Resend y
+  la plantilla `token_hash` (ES/EN) están puestos, pero el remitente provisional
+  `onboarding@resend.dev` **solo entrega al dueño de la cuenta**: recuperar la
+  contraseña falla para cualquier otra persona (Supabase, 500). Comprobado.
 - **Base de pruebas separada** de la de producción: las verificaciones corren
   contra la base que ve la gente.
 
@@ -461,6 +452,8 @@ Fuera de esta lista, y sin prisa: imágenes y grupos.
 - **Recordatorios por email y push** (F5.2): la base ya tiene
   `sync_all_reminders()` para pg_cron; falta el SMTP (Resend con dominio) y la
   PWA con service worker. Hoy los avisos van solo a la campana.
+- **F-i18n: la app en ES/FR/EN** según el idioma del móvil, con los correos en el
+  idioma de cada persona (hoy, plantilla ES/EN). A decidir con datos de F3.
 - **Iniciativas que se repiten** ("todos los sábados") y **lista de asistentes
   exportable** para quien organiza (F5.2). Post-F3.
 - **Compartir, fase 2** (F5.5, decidir post-F3): **vídeo** y **marca de agua

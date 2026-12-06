@@ -152,7 +152,7 @@ npm run verify:mvp     # recorrido completo en Chromium, con capturas
 | `verify:f41` | Aire en vivo de Open-Meteo: la API, el feed, el mapa al moverlo, el perfil y la API caída. Sin cuenta y sin escribir nada. |
 | `verify:f42` | Mapa mundial: buscar lugares, "Mi ubicación" concedida y denegada, y la ubicación en el feed. Sin cuenta, con la ubicación simulada. |
 | `verify:f43` | Cada capa del mapa con su dato (suelo, naturaleza, agua, energía, residuos), cada ⓘ, las fuentes caídas, el perfil y recuperar contraseña. |
-| `verify:f44` | Feed denso, Turismo Verde con publicaciones etiquetadas, reclamar una página y publicar ofertas, y su RLS. Necesita las migraciones 005–007 y `seed:jobs`. |
+| `verify:f44` | Feed denso, Turismo Verde con publicaciones etiquetadas, reclamar una página y publicar ofertas, y su RLS. Necesita las migraciones 005–007; la empresa y la oferta son datos de prueba (`scripts/lib/fixtures.mjs`). |
 | `verify:f45` | Turismo Verde por ubicación: distancia, "Cómo llegar", "Cerca de mí" y el vacío honesto. |
 | `verify:f46` | Chat 1 a 1: solicitud y aceptación, tiempo real entre dos sesiones, no leídos, bloqueo, y que una tercera cuenta no ve nada. Necesita la migración 008. |
 | `verify:f47` | Comentarios, compartir y notificaciones (triggers, RLS, dedupe, la campana que baja al abrir): comentar, borrar como autora de la publicación, RLS en negativo, contador, Web Share y copiar enlace, enviar a un chat, y el enlace abierto en frío sin cuenta. Necesita la migración 009. |
@@ -245,12 +245,11 @@ RLS activado y sus políticas en la misma migración.
 ### Cargar las entidades de ejemplo
 
 La migración `003` crea las tablas de entidades vacías; el contenido lo mete el
-seed: catorce lugares, empresas e iniciativas con sus métricas.
+seed: los 18 lugares reales de Turismo Verde con sus métricas (desde F6.4, sin empresas ni iniciativas inventadas).
 
 ```bash
 SUPABASE_SERVICE_ROLE_KEY='...' npm run seed:entities -- --dry-run   # solo enumera
 SUPABASE_SERVICE_ROLE_KEY='...' npm run seed:entities                # escribe
-SUPABASE_SERVICE_ROLE_KEY='...' npm run seed:jobs                    # ofertas de ejemplo (F4.4)
 ```
 
 Necesita `service_role` porque `entities` y `entity_metrics` **no tienen ninguna

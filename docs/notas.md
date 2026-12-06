@@ -98,12 +98,12 @@ El porqué de cada una, enlazado.
 - La leyenda del mapa **elige una capa** y la tarjeta enseña su dato; energía y residuos solo cuentan entidades.
 - **Lenguaje para 12 años** (AGENTS.md): palabra primero, cifra después, ⓘ al lado y nunca dentro de otro pulsable.
 - **Criterio de fuentes**: en vivo solo lo mundial, público y sin clave; lo demás, curado y etiquetado, o nada.
-- Contraseña: `/restablecer` acepta `?code=` (PKCE, hoy) y `token_hash` (cualquier navegador, cuando la plantilla esté puesta). Correo aún por Supabase; Resend pendiente. «Confirm email» OFF. [F5.6]
+- Contraseña: `/restablecer` acepta `?code=` (PKCE) y `token_hash` (plantilla puesta). Resend activo con remitente provisional: **solo entrega al dueño** hasta el dominio. «Confirm email» OFF. [F5.6] [F6.4]
 - **v1.0 = lista para F3** con personas de confianza, no abierta al mundo. `docs/auditoria-v1.md`. [F5.6]
 
 - **Personas y páginas:** solo hay cuentas de personas; las entidades son páginas que administran (claim al instante por ahora).
 - En la interfaz, `lugar` se llama **Turismo Verde**; el chip de Buscar es **Empleo**, no Empresas.
-- Contenido de ejemplo sin autor (`created_by` nulo) se **marca como ejemplo** y no se puede editar desde la app.
+- **En producción, solo lugares reales y lo que crea la gente.** Lo que necesita una prueba lo crea ella (`prueba-…`) y lo borra. [F6.4]
 
 ### Producto
 
@@ -122,6 +122,28 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
   el icono y el splash nativos siguen siendo los de Expo.
 
 ---
+
+## 2026-12-06 — F6.4: producción sin datos inventados
+
+- **Borrado** con el plan aprobado por el autor y copia previa en
+  `~/oveng-backups/f64/copia-c4d2481d225e/` (fuera del repo: `filas.json` y las
+  2 imágenes): 10 entidades (5 empresas y 4 iniciativas del seed, y «Test»), 8
+  ofertas, 4 publicaciones, 1 comentario, 1 «me gusta», 1 administradora, 1
+  perfil, 2 cuentas de Auth y 2 ficheros. Sin huérfanos. Quedan 3 personas
+  reales (@salva y @salva_, del autor; @218536ju), 18 lugares, 25 métricas.
+  El script es **idempotente**: lo que ya no está se anota y se sigue.
+- **Datos de prueba, no de producción:** empresa, iniciativas y oferta que
+  necesitan `f22`, `f25`, `f44`, `f54` y `demo` las crean ellas con la clave
+  (`prueba-…`) y la limpieza las barre al empezar y al acabar. Sin clave,
+  `f25`, `f44` y `demo` no arrancan; `f22` y `f54` saltan ese tramo.
+- `verify:f64` no exige que todo esté vacío: exige que **nada sea inventado**.
+- **Resend activo** con el remitente provisional: solo entrega al dueño de la
+  cuenta. Sonda en producción: recuperar para otra dirección → 500 «Error sending
+  recovery email», y la app lo enseña en inglés. Dominio propio, al backlog; la
+  prueba en el iPhone instalado sigue pendiente.
+- Batería 24/25: `f46` («quedan 2 sin leer tras abrirla») espera 3 s fijos;
+  probable tiempo, no limpieza. `f14` pasa porque el feed no tiene fotos: su
+  defecto sigue. Las dos, F6.1.
 
 ## 2026-12-06 — F6.2: PWA instalable, service worker e invitación
 
@@ -166,14 +188,3 @@ cambio desde la app recibe un correo cuyo enlace **abre Safari**:
 
 Comprobado: `verify:f62` en verde; `verify:all` **23 de 24** sin residuo,
 `f14` sigue rojo (la prueba, F6_PLAN §1.2; no se toca aquí).
-
-## 2026-12-06 — F6.0: auditoría de estado y plan PWA + nativas
-
-Sin código; todo en [F6_PLAN.md](F6_PLAN.md). Supabase estaba **pausado**
-(NXDOMAIN, ~28-nov) con el latido en verde: no basta; restaurado por el
-autor; Pro, a decidir. 001–015 comprobadas contra la base. Restos de prueba a
-la vista (bloqueante de v1 abierto). Nativo: compila el JS, nunca un build;
-no funcionarían mapa, ubicación, tarjetas y `/restablecer`. `verify:all`
-21/23: `f14`, la prueba (`.first()` coge una foto oculta del feed); `f43`,
-real (arreglado en F6.2). Identificador **`com.avomo.oveng`**, confirmado.
-SDK 58 antes del primer build nativo.

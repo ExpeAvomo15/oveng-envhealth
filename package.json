@@ -68,7 +68,6 @@
     "capture:f46b": "node --env-file=.env scripts/capture-f46b.mjs",
     "cleanup:test-users": "node scripts/cleanup-test-users.mjs",
     "seed:entities": "node scripts/seed-entities.mjs",
-    "seed:jobs": "node scripts/seed-jobs.mjs",
     "lint": "expo lint",
     "brand:derivatives": "node scripts/brand-derivatives.mjs",
     "capture:f53": "node --env-file=.env scripts/capture-f53.mjs",
@@ -79,7 +78,8 @@
     "verify:f52": "node --env-file=.env scripts/verify-f52.mjs",
     "verify:f54": "node --env-file=.env scripts/verify-f54.mjs",
     "verify:f55": "node --env-file=.env scripts/verify-f55.mjs",
-    "verify:f62": "node --env-file=.env scripts/verify-f62.mjs"
+    "verify:f62": "node --env-file=.env scripts/verify-f62.mjs",
+    "verify:f64": "node --env-file=.env scripts/verify-f64.mjs"
   },
   "private": true
 }

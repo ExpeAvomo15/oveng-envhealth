@@ -5,8 +5,10 @@
  *   npm run verify:f44                  # construye y verifica
  *   npm run verify:f44 -- --skip-build  # reutiliza dist/
  *
- * Necesita las migraciones 005, 006 y 007 aplicadas y `npm run seed:jobs`
- * cargado; si falta algo, la primera sección lo dice y para.
+ * Necesita las migraciones 005, 006 y 007 aplicadas; si falta algo, la primera
+ * sección lo dice y para. La empresa (EcoGuinea) y la oferta de ejemplo son
+ * **datos de prueba** desde F6.4 (lib/fixtures.mjs): se crean al empezar, con
+ * la clave de servicio, y se borran al acabar.
  *
  * Crea dos cuentas de prueba —A, que reclama EcoGuinea, y B, que no administra
  * nada— y las limpia al terminar: ofertas, claim, publicaciones y perfiles.
@@ -21,13 +23,18 @@ import { createClient } from '@supabase/supabase-js';
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { openCompose } from './lib/compose.mjs';
 import { serveStatic } from './lib/static-server.mjs';
-import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { finishTestRun, preCleanTestUsers, setupFixtures } from './lib/test-users.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
 
 // Antes de crear nada: recoge las cuentas de prueba de baterías anteriores.
 await preCleanTestUsers();
+// F6.4: la página que se reclama y la oferta de ejemplo, de prueba.
+if (!(await setupFixtures(['empresa'], { job: true }))) {
+  console.log('✗ Sin la clave de servicio no hay empresa que reclamar: esta verificación la necesita.');
+  process.exit(1);
+}
 
 const ROOT = process.cwd();
 const SHOTS = join(ROOT, 'docs/verificacion/f44');
@@ -72,11 +79,9 @@ let ready = true;
     ready = false;
   } else {
     const examples = jobs.data.filter((job) => job.created_by === null);
-    const types = new Set(examples.map((job) => job.type));
-    if (examples.length >= 6 && types.has('voluntariado') && types.has('practicas')) {
-      ok(`${examples.length} ofertas de ejemplo, con voluntariado y prácticas`);
-    } else {
-      bad(`hay ${examples.length} ofertas de ejemplo (tipos: ${[...types].join(', ')}): ¿falta npm run seed:jobs?`);
+    if (examples.length >= 1) ok(`${examples.length} oferta(s) de ejemplo (la de prueba), sin autor`);
+    else {
+      bad('no hay oferta de ejemplo: no se ha creado la de prueba');
       ready = false;
     }
   }
@@ -94,7 +99,7 @@ if (!ready) {
 
 const { data: entityRows } = await anon.from('entities').select('id, slug, name, type');
 const bySlug = new Map(entityRows.map((entity) => [entity.slug, entity]));
-const ecoguinea = bySlug.get('ecoguinea');
+const ecoguinea = bySlug.get('prueba-ecoguinea');
 const monteAlen = bySlug.get('parque-nacional-monte-alen');
 
 // --- 2. Cuentas ---------------------------------------------------------------------------
@@ -212,7 +217,7 @@ try {
   {
     const { page } = a;
     await login(page, accounts.a);
-    await page.goto(`${origin}/entidad/ecoguinea`, { waitUntil: 'networkidle' });
+    await page.goto(`${origin}/entidad/prueba-ecoguinea`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2500);
     await visible(page.getByRole('button', { name: 'Gestionar esta página' })).click();
     await page.getByText('Es público: cualquiera verá que administras esta página', { exact: false }).waitFor({ timeout: 5000 });
@@ -267,7 +272,7 @@ try {
     } else {
       bad(`la oferta en la base: ${JSON.stringify(data)}`);
     }
-    if (route(page) === '/entidad/ecoguinea') ok('y vuelve a la página de EcoGuinea');
+    if (route(page) === '/entidad/prueba-ecoguinea') ok('y vuelve a la página de EcoGuinea');
     else bad(`tras publicar, la ruta es ${route(page)}`);
 
     // Editar.
@@ -306,8 +311,8 @@ try {
       bad('la oferta de A no aparece en Empleo');
     }
     const examples = await page.getByRole('link', { name: /Oferta de ejemplo$/ }).count();
-    if (examples >= 6) ok(`y ${examples} ofertas de ejemplo, marcadas como tales`);
-    else bad(`solo ${examples} ofertas de ejemplo en la lista`);
+    if (examples >= 1) ok(`y ${examples} oferta(s) de ejemplo, marcada(s) como tal`);
+    else bad('la oferta de ejemplo no aparece marcada como tal');
     await shot(page, '04-buscar-empleo');
 
     await page.getByRole('link', { name: new RegExp(`^Oferta: ${JOB_TITLE}`) }).click();
@@ -325,7 +330,7 @@ try {
     await page.getByRole('button', { name: 'Quedarme en OVENG' }).click();
     await page.getByRole('link', { name: 'Ver la página de EcoGuinea' }).click();
     await page.waitForTimeout(2500);
-    if (route(page) === '/entidad/ecoguinea') ok('la entidad de la oferta lleva a su página');
+    if (route(page) === '/entidad/prueba-ecoguinea') ok('la entidad de la oferta lleva a su página');
     else bad(`la entidad lleva a ${route(page)}`);
     try {
       await visible(page.getByText('Empleo', { exact: true })).waitFor({ timeout: 6000 });
@@ -352,7 +357,7 @@ try {
 
   {
     const { page } = a;
-    await page.goto(`${origin}/entidad/ecoguinea`, { waitUntil: 'networkidle' });
+    await page.goto(`${origin}/entidad/prueba-ecoguinea`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(3000);
     await visible(page.getByRole('button', { name: 'Cerrar oferta' })).click();
     await page.waitForTimeout(2500);

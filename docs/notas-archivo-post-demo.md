@@ -6,6 +6,17 @@ conservan íntegras y no se editan. Se enlaza, **nunca se importa con `@`**.
 
 ---
 
+## 2026-12-06 — F6.0: auditoría de estado y plan PWA + nativas
+
+Sin código; todo en [F6_PLAN.md](F6_PLAN.md). Supabase estaba **pausado**
+(NXDOMAIN, ~28-nov) con el latido en verde: no basta; restaurado por el
+autor; Pro, a decidir. 001–015 comprobadas contra la base. Restos de prueba a
+la vista (bloqueante de v1 abierto). Nativo: compila el JS, nunca un build;
+no funcionarían mapa, ubicación, tarjetas y `/restablecer`. `verify:all`
+21/23: `f14`, la prueba (`.first()` coge una foto oculta del feed); `f43`,
+real (arreglado en F6.2). Identificador **`com.avomo.oveng`**, confirmado.
+SDK 58 antes del primer build nativo.
+
 ## 2026-11-15 — F5.7: elegir fotos en el móvil y compositor a lo Instagram
 
 El autor: «en las publicaciones no deja poner una imagen; que sea como en

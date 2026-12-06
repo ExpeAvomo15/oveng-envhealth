@@ -29,11 +29,13 @@ import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { serveStatic } from './lib/static-server.mjs';
-import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { finishTestRun, preCleanTestUsers, setupFixtures } from './lib/test-users.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
 await preCleanTestUsers();
+// F6.4: la empresa que conserva «Seguir» es un dato de prueba (lib/fixtures.mjs).
+const fixtures = await setupFixtures(['empresa']);
 
 const ROOT = process.cwd();
 const SHOTS = join(ROOT, 'docs/verificacion/f54');
@@ -448,10 +450,12 @@ try {
     await shot(page, '13-buscar-sin-seguir');
 
     // Una empresa sigue teniendo «Seguir»: la regla es solo de las iniciativas.
-    await page.getByPlaceholder(/Buscar/).first().fill('EcoGuinea');
-    await page.waitForTimeout(2500);
-    if (await seen(page.getByRole('button', { name: /^(Seguir|Siguiendo)$/ }), 6000)) ok('una empresa conserva su «Seguir»');
-    else bad('las empresas han perdido «Seguir»');
+    if (fixtures) {
+      await page.getByPlaceholder(/Buscar/).first().fill('EcoGuinea');
+      await page.waitForTimeout(2500);
+      if (await seen(page.getByRole('button', { name: /^(Seguir|Siguiendo)$/ }), 6000)) ok('una empresa conserva su «Seguir»');
+      else bad('las empresas han perdido «Seguir»');
+    } else info('sin la empresa de prueba (falta la clave), no se comprueba su «Seguir»');
   }
 
   // === 8. RLS en negativo ======================================================================

@@ -26,6 +26,7 @@ import { readFileSync } from 'node:fs';
 
 import { createClient } from '@supabase/supabase-js';
 
+import { createFixtures, sweepFixtures } from './fixtures.mjs';
 import { describeKey } from './service-role.mjs';
 
 /**
@@ -123,9 +124,12 @@ async function sweep(label) {
       files += result.files;
     }
     const left = (await listTestUsers(admin)).length;
+    // Empresas, iniciativas y ofertas de prueba (F6.4, lib/fixtures.mjs).
+    const fixtures = await sweepFixtures(admin);
     console.log(
       `· ${label}: ${deleted}/${users.length} cuentas de prueba borradas` +
         (files > 0 ? `, con ${files} archivo(s)` : '') +
+        (fixtures > 0 ? `, y ${fixtures} entidad(es) de prueba` : '') +
         `; quedan ${left} @ovengtest.dev en Auth.\n`,
     );
     return left;
@@ -150,4 +154,26 @@ export async function preCleanTestUsers() {
 export async function finishTestRun(code) {
   await sweep('Limpieza final');
   process.exit(code);
+}
+
+/**
+ * Crea los datos de prueba que pide una verificación (F6.4): empresa,
+ * iniciativas y oferta de `lib/fixtures.mjs`. Necesita la clave de servicio;
+ * sin ella devuelve `null` y lo dice, y la verificación salta ese tramo.
+ * Los borra `finishTestRun` (y, si se cortó, la limpieza previa de la próxima).
+ */
+export async function setupFixtures(keys, options) {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const usable =
+    url && key && !serviceKeyInEnvFile() && describeKey(key).kind !== 'public' &&
+    key.trim() !== process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  if (!usable) {
+    console.log('· Sin clave de servicio: no se crean los datos de prueba (empresa, iniciativas, oferta);');
+    console.log('  lo que los necesita se salta. En producción no hay datos de ejemplo desde F6.4.\n');
+    return null;
+  }
+  const rows = await createFixtures(adminClient(url, key), keys, options);
+  console.log(`· Datos de prueba creados: ${Object.values(rows).map((r) => r.slug).join(', ')}\n`);
+  return rows;
 }

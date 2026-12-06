@@ -69,6 +69,12 @@ if (entitiesError) {
 // hecho que Monte Alén existe. Se corta aquí con el motivo real en vez de
 // estrellarse más adelante con un "cannot read properties of null".
 const isCommunity = (e) => Boolean(e.created_by) || Boolean(e.starts_at);
+// Datos de prueba de otra verificación a medias (lib/fixtures.mjs, F6.4): no
+// son contenido curado, y la limpieza los borra.
+const isFixture = (e) => e.slug.startsWith('prueba-');
+const fixtures = all.filter(isFixture);
+if (fixtures.length > 0) info(`${fixtures.length} entidad(es) de prueba, fuera de las comprobaciones`);
+all = all.filter((e) => !isFixture(e));
 const entities = all.filter((e) => !isCommunity(e));
 const community = all.filter(isCommunity);
 if (community.length > 0) info(`${community.length} iniciativa(s) de la comunidad, fuera de las comprobaciones del seed`);
@@ -90,12 +96,14 @@ if (entities.length === 0) {
 
 const PLURAL = { lugar: 'lugares', empresa: 'empresas', iniciativa: 'iniciativas' };
 // 18 lugares desde F4.5: los 5 de F2.1 y 13 de Turismo Verde con coordenadas
-// comprobadas en OpenStreetMap.
-const esperado = { lugar: 18, empresa: 5, iniciativa: 4 };
+// comprobadas en OpenStreetMap. Desde F6.4 el contenido curado son **solo
+// lugares reales**: las empresas e iniciativas inventadas del seed se borraron
+// de producción, y las de la comunidad van aparte (arriba).
+const esperado = { lugar: 18, empresa: 0, iniciativa: 0 };
 for (const [tipo, cuantas] of Object.entries(esperado)) {
   const reales = entities.filter((e) => e.type === tipo).length;
   if (reales === cuantas) ok(`${reales} ${PLURAL[tipo]}`);
-  else bad(`hay ${reales} ${PLURAL[tipo]}, se esperaban ${cuantas} — ¿falta ejecutar el seed?`);
+  else bad(`hay ${reales} ${PLURAL[tipo]} curadas, se esperaban ${cuantas}${cuantas === 0 ? ' (¿datos ficticios en producción?)' : ' — ¿falta ejecutar el seed?'}`);
 }
 
 const slugs = entities.map((e) => e.slug);

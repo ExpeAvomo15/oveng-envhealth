@@ -20,13 +20,16 @@ import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { serveStatic } from './lib/static-server.mjs';
-import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { finishTestRun, preCleanTestUsers, setupFixtures } from './lib/test-users.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
 
 // Antes de crear nada: recoge las cuentas de prueba de baterías anteriores.
 await preCleanTestUsers();
+// F6.4: en producción ya no hay empresas ni iniciativas de ejemplo; las de la
+// prueba se crean aquí y las borra finishTestRun.
+const fixtures = await setupFixtures(['empresa', 'iniciativaGuinea', 'iniciativaMalaga']);
 
 const ROOT = process.cwd();
 const SHOTS = join(ROOT, 'docs/verificacion/f22');
@@ -118,8 +121,9 @@ step('3. Búsqueda sobre entities');
 
 {
   const { data } = await anon.from('entities').select('slug, type').eq('type', 'empresa');
-  if (data && data.length === 5 && data.every((e) => e.type === 'empresa')) {
-    ok('el filtro por tipo devuelve las 5 empresas y nada más');
+  const hasFixture = !fixtures || data?.some((e) => e.slug === fixtures.empresa.slug);
+  if (data && data.length > 0 && data.every((e) => e.type === 'empresa') && hasFixture) {
+    ok(`el filtro por tipo devuelve las ${data.length} empresa(s) y nada más`);
   } else {
     bad(`el filtro por tipo devuelve ${data?.length} filas`);
   }
@@ -323,7 +327,9 @@ try {
   // --- Seguir una entidad ----------------------------------------------------
   step('9. Seguir una entidad');
 
-  if (followsReady) {
+  if (followsReady && !fixtures) {
+    info('sin la empresa de prueba (falta la clave de servicio), no hay empresa que seguir');
+  } else if (followsReady) {
     // F5.4: las iniciativas no se siguen (la relación es Unirme). Se sigue una
     // empresa: "Todo" y "EcoGuinea", como en verify:demo (Empleo enseña
     // ofertas, no páginas, y Turismo Verde abre su propia pantalla).
