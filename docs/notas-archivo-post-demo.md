@@ -6,6 +6,30 @@ conservan íntegras y no se editan. Se enlaza, **nunca se importa con `@`**.
 
 ---
 
+## 2026-11-15 — F5.7: elegir fotos en el móvil y compositor a lo Instagram
+
+El autor: «en las publicaciones no deja poner una imagen; que sea como en
+Instagram».
+
+- **Causa:** en web, `expo-image-picker` espera a
+  `requestMediaLibraryPermissionsAsync` y abre un `<input>` con
+  `display: none` disparándole un clic sintético. Safari de iPhone y los
+  navegadores integrados lo bloquean sin error; Chromium lo permite, y por eso
+  `verify:f14` pasaba. Comprobado contra la demo publicada: bloqueando las
+  aperturas por código, el toque no abre nada (una apertura bloqueada).
+- **Decisión: el toque abre la galería**, con un `<label>` que envuelve un
+  `<input type="file">` escondido fuera de la vista (no `display: none`):
+  `ImagePickTarget`, con versión nativa que usa la galería del sistema. Para
+  publicación, portada de iniciativa y avatar. Es lo que el avatar necesitaba
+  ya en F5.1.
+- **Compositor:** foto primero y cuadrada (lo que sale en el feed), sin
+  autofocus para que el teclado no tape el hueco, texto como pie. El texto
+  sigue siendo obligatorio porque la base lo exige: publicar solo una foto,
+  backlog (`017`).
+- **Lección:** una prueba en Chromium no vale para gestos que Safari trata
+  distinto; `verify:f14` simula ahora a Safari bloqueando las aperturas por
+  código. No hay WebKit en esta máquina.
+
 ## 2026-11-15 — F5.6: correo de recuperación y veredicto de v1
 
 Encargo del autor: SMTP fiable para Auth, repaso de la auditoría de F5.0 y

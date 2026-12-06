@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Callout, Screen, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
+import { isIos, usePwa } from '@/lib/pwa';
 import { spacing } from '@/theme';
 
 /**
@@ -18,6 +19,7 @@ export default function ForgotPasswordScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const { requestPasswordReset } = useAuth();
+  const standaloneIos = usePwa().standalone && isIos();
   const [cooldown, setCooldown] = useState(0);
 
   // Cuenta atrás del reenvío. El `setState` va en el temporizador, no en el
@@ -63,6 +65,20 @@ export default function ForgotPasswordScreen() {
             Te enviamos un enlace para que elijas una nueva.
           </Text>
         </View>
+
+        {/*
+          En la app instalada de iPhone (F6.2) el enlace del correo se abre en
+          Safari, que no comparte almacenamiento con ella. Con el enlace de hoy
+          (PKCE) Safari no tiene el verificador y dirá que es de otro navegador;
+          con la plantilla de token_hash funcionará allí directamente. Se dice
+          antes de mandarlo, no después de que falle.
+        */}
+        {standaloneIos ? (
+          <Callout title="El enlace se abrirá en Safari">
+            Si Safari dice que el enlace es de otro navegador, pide el cambio desde Safari, elige allí la
+            contraseña nueva y luego entra aquí con ella.
+          </Callout>
+        ) : null}
 
         {sentTo ? (
           <>

@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/brand/logo';
+import { PwaLayer } from '@/components/pwa/pwa-layer';
 import { ToastHost } from '@/components/ui/toast';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { colors } from '@/theme';
@@ -16,6 +17,8 @@ export default function RootLayout() {
         <RootNavigator />
         {/* Un único host para todos los avisos breves de la app. */}
         <ToastHost />
+        {/* PWA (F6.2): versión nueva y sin conexión, por encima de todo. Solo web. */}
+        {Platform.OS === 'web' ? <PwaLayer /> : null}
       </AuthProvider>
     </SafeAreaProvider>
   );

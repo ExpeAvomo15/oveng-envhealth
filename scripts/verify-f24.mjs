@@ -182,7 +182,7 @@ step('3. Construyendo el export web');
 
 if (!skipBuild) {
   rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
-  execSync('npx expo export --platform web --clear', { stdio: 'pipe' });
+  execSync('npx expo export --platform web --clear && node scripts/build-sw.mjs', { stdio: 'pipe' });
 }
 
 {

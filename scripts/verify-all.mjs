@@ -39,14 +39,14 @@ if (!process.env.SUPABASE_SERVICE_ROLE_KEY && !process.argv.includes('--sin-clav
 
 const SUITE = [
   'auth', 'ui', 'f13', 'f14', 'f15', 'mvp', 'f21', 'f22', 'f23', 'f24',
-  'f25', 'f41', 'f42', 'f43', 'f44', 'f45', 'f46', 'f47', 'f51', 'f52', 'f54', 'f55', 'demo',
+  'f25', 'f41', 'f42', 'f43', 'f44', 'f45', 'f46', 'f47', 'f51', 'f52', 'f54', 'f55', 'f62', 'demo',
 ];
 const NO_BUILD = new Set(['auth', 'f21']);
 
 if (!process.argv.includes('--skip-build')) {
   console.log('Construyendo el export web una vez para toda la batería…');
   rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
-  execSync('npx expo export --platform web --clear', { stdio: 'pipe' });
+  execSync('npx expo export --platform web --clear && node scripts/build-sw.mjs', { stdio: 'pipe' });
 }
 
 const results = [];

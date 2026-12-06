@@ -22,6 +22,7 @@ import {
 import { NearbyInitiativesView, useNearbyInitiatives } from '@/components/initiatives/nearby-initiatives';
 import { HomeHeader } from '@/components/navigation/home-header';
 import { TabBar } from '@/components/navigation/tab-bar';
+import { InstallInvite } from '@/components/pwa/install-invite';
 import { Button, Callout, Text } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
 import { useFeed } from '@/hooks/use-feed';
@@ -104,6 +105,9 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {/* Instalar OVENG (F6.2): solo aquí, a quien ya ha llegado al feed. */}
+      <InstallInvite hasSession={session !== null} />
 
       <FlatList<FeedRow>
         // Las publicaciones siguen siendo la lista; las tarjetas ambientales son

@@ -348,6 +348,14 @@ Una tarea = un commit. Cada una se aprueba antes de empezar.
 | **F6.8 Mapa nativo** | `@maplibre/maplibre-react-native` con las mismas capas, pines y tarjeta. | **Alto** (la pieza más grande; *config plugin*). | El mapa del APK hace lo que el de la web (verify:f41/f42 como guion manual). |
 | **F6.9 TestFlight** | Perfil iOS, credenciales en EAS, primer build a TestFlight interno. | Medio (firma sin Mac, la lleva EAS) | La app abre en el iPhone de Expe desde TestFlight. |
 
+**Cómo quedó (2026-12-06):** Expe juntó F6.2, F6.3 y F6.4 en una sola tarea,
+**F6.2, hecha** antes que F6.1, con el arreglo de `f43` (por el router, no con
+`history.replaceState`, que ya existía y lo deshacía expo-router). Dos
+cambios sobre lo propuesto: `start_url` sin `?source=pwa` (decisión de Expe) y
+los iconos `any` también en verde, para que el de iPhone y el de Android sean el
+mismo. F6.1 sigue pendiente; la numeración de F6.5 en adelante no cambia.
+Detalle en notas.md, 2026-12-06.
+
 Después, **fuera de F6**: tiendas para el público (Play producción, App Store),
 detrás del backlog obligatorio.
 

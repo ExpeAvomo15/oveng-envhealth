@@ -50,12 +50,22 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="twitter:image" content={`${SITE_URL}/og-oveng.png`} />
 
         {/*
-          Icono de la webapp (el favicon lo pone Expo desde `web.favicon`).
-          Fondo blanco y margen: iOS rellena de negro lo transparente.
+          La webapp instalable (F6.2). Van también, iguales, en public/404.html.
+          - theme-color blanco: la barra del sistema continúa la cabecera blanca
+            de F5.3 (la interfaz no decora; el verde se queda en el icono).
+          - Icono táctil: la tortuga-O blanca sobre verde, opaca (iOS rellena de
+            negro lo transparente), el mismo que el maskable de Android.
+          - iOS: abre a pantalla completa, barra de estado con texto oscuro
+            sobre blanco y «OVENG» bajo el icono.
         */}
-        <meta name="theme-color" content={colors.accent} />
-        <link rel="apple-touch-icon" href={`${BASE_PATH}/apple-touch-icon.png`} />
+        <meta name="theme-color" content={colors.background} />
         <link rel="manifest" href={`${BASE_PATH}/manifest.webmanifest`} />
+        <link rel="apple-touch-icon" href={`${BASE_PATH}/apple-touch-icon.png`} />
+        <meta name="application-name" content="OVENG" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="OVENG" />
 
         {/*
           Recupera la ruta que guardó public/404.html antes de que el router

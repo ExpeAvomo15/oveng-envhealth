@@ -13,9 +13,10 @@
  *   el export de Expo lo convierte en `favicon.ico`.
  * - Tarjetas para compartir (F5.5): la tortuga-O blanca.
  * - `public/og-oveng.png`: la vista previa de los enlaces.
- * - `public/`: icono táctil de iOS y los del manifest de la webapp. Llevan
- *   fondo blanco y margen: iOS rellena de negro lo transparente, y un icono de
- *   pantalla de inicio pegado al borde se ve recortado.
+ * - `public/`: icono táctil de iOS y los del manifest de la webapp, maskable
+ *   incluido (F6.2). Fondo verde opaco y margen: iOS rellena de negro lo
+ *   transparente, y un icono de pantalla de inicio pegado al borde se ve
+ *   recortado.
  *
  * Usa `jimp-compact`, que llega con las dependencias de Expo
  * (`@expo/image-utils`): no hay que instalar nada para ejecutarlo.
@@ -64,6 +65,8 @@ async function write(image, relative) {
 }
 
 const WHITE = 0xffffffff;
+/** #2E7D32, el acento de F5.3, en RGBA. */
+const GREEN = 0x2e7d32ff;
 
 console.log('Derivados de la marca');
 
@@ -91,7 +94,16 @@ await square(TURTLE_WHITE, 560, 'src/assets/brand/tortuga-blanca-card.png');
 // Favicon: Expo lo reduce y lo convierte a .ico en el export.
 await square(TURTLE_GREEN, 196, 'assets/images/favicon-oveng.png');
 
-// Icono de la webapp.
-await square(TURTLE_GREEN, 180, 'public/apple-touch-icon.png', { background: WHITE, padding: 0.08 });
-await square(TURTLE_GREEN, 192, 'public/icon-192.png', { background: WHITE, padding: 0.08 });
-await square(TURTLE_GREEN, 512, 'public/icon-512.png', { background: WHITE, padding: 0.08 });
+// Icono de la webapp instalable (F6.2): **el mismo en iPhone y en Android** —
+// la tortuga-O blanca sobre el verde OVENG, opaca—. En la pantalla de inicio el
+// icono es contenido, no interfaz: ahí sí va el verde.
+//
+// - `any` (192, 512) e icono táctil de iOS (180): margen del 16-18 %, que
+//   iOS y Chrome recortan las esquinas con su propia máscara.
+// - `maskable` (512): Android lo recorta a círculo, gota o cuadrado; lo
+//   seguro es el círculo central de radio 40 %. Un cuadrado inscrito en él mide
+//   el 56,6 % del lado, así que la tortuga ocupa el 56 % (margen 22 %).
+await square(TURTLE_WHITE, 180, 'public/apple-touch-icon.png', { background: GREEN, padding: 0.18 });
+await square(TURTLE_WHITE, 192, 'public/icon-192.png', { background: GREEN, padding: 0.16 });
+await square(TURTLE_WHITE, 512, 'public/icon-512.png', { background: GREEN, padding: 0.16 });
+await square(TURTLE_WHITE, 512, 'public/icon-maskable-512.png', { background: GREEN, padding: 0.22 });

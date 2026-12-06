@@ -76,8 +76,12 @@ export default function ResetPasswordScreen() {
     let active = true;
     void supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' }).then(({ error: otpError }) => {
       if (!active) return;
-      // El token vale una vez: fuera de la URL, para que recargar no lo reintente.
-      window.history.replaceState(null, '', window.location.pathname);
+      // El token vale una vez: fuera de la URL, para que recargar no lo reintente
+      // y no quede a la vista (la PWA de iPhone se reabre en la última URL).
+      // **A través del router** (F6.2): expo-router guarda los parámetros en su
+      // estado, y un `history.replaceState` a sus espaldas lo deshacía él mismo
+      // al volver a pintar con la sesión nueva (verify:f43, 6 de 6 en la sonda).
+      router.setParams({ token_hash: undefined, type: undefined });
       if (otpError) setProblem({ kind: 'expired', detail: otpError.message });
       else setVerified(true);
       setVerifying(false);
@@ -85,7 +89,7 @@ export default function ResetPasswordScreen() {
     return () => {
       active = false;
     };
-  }, [tokenHash]);
+  }, [tokenHash, router]);
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [submitting, setSubmitting] = useState(false);

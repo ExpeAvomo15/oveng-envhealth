@@ -70,6 +70,13 @@ jobs:
       - name: Export web
         run: npx expo export --platform web --clear
 
+      # El service worker de la PWA (F6.2) se genera sobre lo exportado: su
+      # versión es el hash de la carcasa, y es lo que hace aparecer
+      # «Hay una versión nueva · Actualizar» a quien tenga la app abierta.
+      # Si un SW publicado saliera mal: `node scripts/build-sw.mjs --kill`.
+      - name: Service worker
+        run: node scripts/build-sw.mjs
+
       - name: Comprobaciones del artefacto
         run: |
           bundle=$(ls dist/_expo/static/js/web/entry-*.js 2>/dev/null | head -1)
@@ -101,6 +108,15 @@ jobs:
             exit 1
           fi
           echo "✓ 404.html presente"
+
+          # 4. La PWA: service worker, manifest y página sin conexión.
+          for f in sw.js manifest.webmanifest offline.html icon-maskable-512.png; do
+            if [ ! -f "dist/$f" ]; then
+              echo "::error::Falta dist/$f: la webapp no sería instalable o no funcionaría sin red."
+              exit 1
+            fi
+          done
+          echo "✓ sw.js, manifest, offline.html e icono maskable presentes"
 
       # Pages ignoraría _expo/ por empezar por guion bajo si se colara Jekyll.
       - name: Desactivar Jekyll

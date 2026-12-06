@@ -99,6 +99,8 @@ de SPA de `public/404.html`.
 El workflow comprueba el artefacto antes de publicarlo: que la URL de Supabase
 está dentro del bundle, que los assets llevan el subpath y que existe
 `404.html`. Publica en https://expeavomo15.github.io/oveng-envhealth/.
+**PWA (F6.2):** tras el export, `build-sw.mjs` genera `sw.js`, que guarda solo
+la carcasa del propio origen.
 
 ### Latido contra la pausa de Supabase
 

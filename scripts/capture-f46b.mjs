@@ -88,7 +88,7 @@ await users.b.from('follows').insert({ follower_id: ids.b, following_id: ids.a }
 // --- Build y navegador ---------------------------------------------------------------------------
 if (!skipBuild) {
   rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
-  execSync('npx expo export --platform web --clear', { stdio: 'pipe' });
+  execSync('npx expo export --platform web --clear && node scripts/build-sw.mjs', { stdio: 'pipe' });
 }
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });

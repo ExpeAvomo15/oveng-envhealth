@@ -57,7 +57,7 @@ if (!skipBuild) {
   // --clear es obligatorio: Metro cachea el valor incrustado de las variables
   // EXPO_PUBLIC_*, así que sin limpiar se verificaría un bundle con la URL de
   // una build anterior. Ya pasó una vez.
-  execSync('npx expo export --platform web --clear', { stdio: 'pipe' });
+  execSync('npx expo export --platform web --clear && node scripts/build-sw.mjs', { stdio: 'pipe' });
 
   const bundle = readFileSync(
     join(ROOT, 'dist', globbedBundle()),

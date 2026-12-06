@@ -4,11 +4,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Callout, Screen, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
+import { isIos, usePwa } from '@/lib/pwa';
 import { spacing } from '@/theme';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { signIn } = useAuth();
+  // En la app instalada de iPhone no hay sesión de Safari que heredar (F6.2).
+  const standaloneIos = usePwa().standalone && isIos();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,6 +55,13 @@ export default function LoginScreen() {
             Vuelve a tu entorno.
           </Text>
         </View>
+
+        {standaloneIos ? (
+          <Callout title="Solo esta vez">
+            La app instalada no comparte la sesión con Safari. Entra con tu email y tu contraseña de siempre y
+            se quedará guardada aquí.
+          </Callout>
+        ) : null}
 
         <View style={styles.form}>
           <TextField

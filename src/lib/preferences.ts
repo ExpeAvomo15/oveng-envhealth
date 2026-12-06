@@ -70,3 +70,23 @@ export function getStoredZone(): Promise<string | null> {
 export function storeZone(zoneId: string): Promise<void> {
   return write(ZONE_KEY, zoneId);
 }
+
+/**
+ * Avisos que se cierran con una × y no vuelven en un tiempo (F6.2): la
+ * invitación a instalar y la nota de «entra una vez en la app instalada».
+ * Se guarda el instante en que se cerró; por dispositivo, como la zona.
+ */
+export type DismissibleNotice = 'install-invite' | 'standalone-login';
+
+const NOTICE_PREFIX = 'oveng.notice.';
+
+/** Si el aviso se cerró hace menos de `days` días. */
+export async function isNoticeSnoozed(notice: DismissibleNotice, days: number): Promise<boolean> {
+  const stored = Number(await read(NOTICE_PREFIX + notice));
+  if (!Number.isFinite(stored) || stored <= 0) return false;
+  return Date.now() - stored < days * 24 * 60 * 60 * 1000;
+}
+
+export function snoozeNotice(notice: DismissibleNotice): Promise<void> {
+  return write(NOTICE_PREFIX + notice, String(Date.now()));
+}

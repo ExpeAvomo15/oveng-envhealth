@@ -114,7 +114,7 @@ const pair = (x, y) => (ids[x] < ids[y] ? { user_low: ids[x], user_high: ids[y] 
 step('3. Construyendo el export web');
 if (!skipBuild) {
   rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
-  execSync('npx expo export --platform web --clear', { stdio: 'pipe' });
+  execSync('npx expo export --platform web --clear && node scripts/build-sw.mjs', { stdio: 'pipe' });
 }
 {
   const bundleDir = join(ROOT, 'dist/_expo/static/js/web');

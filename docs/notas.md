@@ -48,6 +48,8 @@ El porqué de cada una, enlazado.
 - Tokens semánticos y solo modo claro. Gris secundario **#737373**, no #8E8E8E (3,3:1 no pasa AA); #8E8E8E solo para iconos. [F0.2] [F5.3]
 - Barra inferior **sin etiquetas** (sustituye F0.2c); el nombre accesible de cada pestaña es la garantía. [F5.3]
 - Todo control que no hace nada **avisa**: nada pulsable sin respuesta. [F1.6] [F2.6]
+- **PWA:** SW generado tras el export, solo la carcasa del propio origen, HTML red primero, «Actualizar» sin `skipWaiting` automático; blanco, icono verde; invitación solo en el feed, 14 días. [F6.2]
+- En la web, **la URL se toca por el router** (`setParams`), nunca con `history` a sus espaldas: lo deshace. [F6.2]
 - **Elegir una foto la abre el toque** (`ImagePickTarget`: `<label>` + `<input type="file">`), nunca un clic por código: Safari lo bloquea. [F5.7]
 - **Compartir con marca:** tarjeta-imagen (historia y cuadrada) dibujada en canvas, entregada como **archivo** con el enlace en el texto; sin archivos, descarga + enlace copiado. Se dibuja **antes** del gesto de compartir (Safari). Vídeo y marca de agua, fase 2. [F5.5]
 - Una publicación se comparte por **`/publicacion/[id]`** (pública, en frío por el `404.html`) o **por mensaje** como mini-tarjeta. OG tags solo genéricas mientras no haya servidor. [F4.7]
@@ -121,57 +123,57 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 
 ---
 
+## 2026-12-06 — F6.2: PWA instalable, service worker e invitación
+
+Junta F6.2–F6.4 del plan de F6.0 y el rojo de `f43`. F6.1 sigue pendiente.
+
+- **SW escrito a mano y generado tras el export** (`build-sw.mjs` sobre
+  `sw-template.js`): versión = hash de la carcasa, así que un deploy con
+  cambios da otro `sw.js` y aparece «Hay una versión nueva · Actualizar».
+  HTML red primero; `_expo/static/` y `assets/` caché primero; **nada fuera
+  del origen ni que no sea GET**. Sin `skipWaiting` automático; al volver a la
+  app se busca versión. Interruptor: `build-sw.mjs --kill`.
+- **Todo export de los scripts genera `sw.js`**: la batería prueba lo que se
+  publica.
+- Manifest y `theme-color` **blancos**; el icono, la tortuga-O blanca sobre
+  verde, **el mismo** en iPhone (180) y Android (maskable 512, zona segura).
+- Sin red: pantalla que **tapa sin desmontar** (lo escrito sigue); si la app
+  arrancó sin red, al volver se recarga. `offline.html` si no hay carcasa.
+- Invitación **solo en el feed**, 14 días tras la ×, nunca instalada ni en
+  navegadores de Instagram/Facebook.
+- **`f43`, causa confirmada:** expo-router deshacía el `history.replaceState`
+  al repintar con la sesión (6 de 6 en una sonda con `verifyOtp` simulado).
+  Arreglo: `router.setParams`. Verde en la batería.
+- **Lecciones de prueba:** abrir una sesión CDP anula `context.setOffline`;
+  Lighthouse 12 ya no tiene categoría PWA (se usa
+  `Page.getInstallabilityErrors`); `beforeinstallprompt` no sale sin
+  interfaz y se simula.
+
+### Recuperar contraseña con la app instalada en iPhone
+
+La app instalada y Safari **no comparten almacenamiento**. Quien pide el
+cambio desde la app recibe un correo cuyo enlace **abre Safari**:
+
+- **Hoy (enlace PKCE, `?code=`)**: Safari no tiene el verificador, y
+  `/restablecer` dice «se abrió en un navegador distinto» con «Pedir un enlace
+  nuevo». Pidiéndolo **desde Safari**, funciona allí; luego se entra en la app
+  con la nueva. La pantalla de recuperar lo avisa antes de mandarlo («El enlace
+  se abrirá en Safari»).
+- **Con la plantilla de `token_hash`** (pendiente de Resend): el enlace vale en
+  Safari directamente; se elige la nueva allí y se entra en la app con ella.
+- En los dos casos la app instalada sigue sin sesión hasta entrar en ella:
+  «Entrar» lo dice («Solo esta vez») y el feed también, sin sesión.
+
+Comprobado: `verify:f62` en verde; `verify:all` **23 de 24** sin residuo,
+`f14` sigue rojo (la prueba, F6_PLAN §1.2; no se toca aquí).
+
 ## 2026-12-06 — F6.0: auditoría de estado y plan PWA + nativas
 
-Sin código. Informe y plan en [F6_PLAN.md](F6_PLAN.md).
-
-- **Supabase estaba pausado** (NXDOMAIN) desde ~28-nov con `keepalive.yml`
-  corriendo: verde el 27, rojo desde el 29. El latido de una lectura anónima
-  **no basta**, o la pausa vino por otra vía; nadie vio el correo de GitHub.
-  Restaurado por el autor durante la auditoría. Decidir Pro antes de F3.
-- 001–015 comprobadas contra la base por REST; la `016` no se ve por REST
-  (consulta SQL en F6_PLAN.md §5). **Restos de prueba a la vista**: el
-  bloqueante de v1 no se cerró.
-- Nativo: los bundles JS de Android e iOS compilan; nunca un build. Lo que no
-  funcionaría: mapa, ubicación, tarjetas (canvas) y `/restablecer`
-  (`window.location` no existe en React Native).
-- **Decisión propuesta:** SW escrito a mano y generado tras el export (sin
-  Workbox), red primero en navegación, nada de terceros en caché,
-  actualización con aviso y sin `skipWaiting` automático. Colores de la PWA en
-  blanco (F5.3). Push, después de F3 y con un emisor común web + nativo.
-- **Con la PWA, Resend + `token_hash` dejan de ser opcionales:** en iPhone la
-  app instalada no comparte almacenamiento con Safari, y el enlace PKCE se
-  abre en Safari.
-- `verify:all` **21/23**, sin residuo. `f14`: la prueba busca la vista
-  previa con `.first()` y coge una foto del feed oculta bajo el modal (desde
-  que hay posts con foto, 15-nov 21:07); no es el fallo de 6 s de F5.6.
-  `f43`: el `replaceState` tras `verifyOtp` **ya existe** y no aguanta; el
-  router reescribe la URL con el token. Arreglo: limpiar por el router. F6.1.
-- Identificador nativo **`com.avomo.oveng`**, confirmado por el autor.
-- SDK 57 con siete parches pendientes y SDK 58 disponible: subir **antes** del
-  primer build nativo.
-- Arranque de sesión en 147k de 150k: archivar las notas de F5 en F6.1.
-
-## 2026-11-15 — F5.7: elegir fotos en el móvil y compositor a lo Instagram
-
-El autor: «en las publicaciones no deja poner una imagen; que sea como en
-Instagram».
-
-- **Causa:** en web, `expo-image-picker` espera a
-  `requestMediaLibraryPermissionsAsync` y abre un `<input>` con
-  `display: none` disparándole un clic sintético. Safari de iPhone y los
-  navegadores integrados lo bloquean sin error; Chromium lo permite, y por eso
-  `verify:f14` pasaba. Comprobado contra la demo publicada: bloqueando las
-  aperturas por código, el toque no abre nada (una apertura bloqueada).
-- **Decisión: el toque abre la galería**, con un `<label>` que envuelve un
-  `<input type="file">` escondido fuera de la vista (no `display: none`):
-  `ImagePickTarget`, con versión nativa que usa la galería del sistema. Para
-  publicación, portada de iniciativa y avatar. Es lo que el avatar necesitaba
-  ya en F5.1.
-- **Compositor:** foto primero y cuadrada (lo que sale en el feed), sin
-  autofocus para que el teclado no tape el hueco, texto como pie. El texto
-  sigue siendo obligatorio porque la base lo exige: publicar solo una foto,
-  backlog (`017`).
-- **Lección:** una prueba en Chromium no vale para gestos que Safari trata
-  distinto; `verify:f14` simula ahora a Safari bloqueando las aperturas por
-  código. No hay WebKit en esta máquina.
+Sin código; todo en [F6_PLAN.md](F6_PLAN.md). Supabase estaba **pausado**
+(NXDOMAIN, ~28-nov) con el latido en verde: no basta; restaurado por el
+autor; Pro, a decidir. 001–015 comprobadas contra la base. Restos de prueba a
+la vista (bloqueante de v1 abierto). Nativo: compila el JS, nunca un build;
+no funcionarían mapa, ubicación, tarjetas y `/restablecer`. `verify:all`
+21/23: `f14`, la prueba (`.first()` coge una foto oculta del feed); `f43`,
+real (arreglado en F6.2). Identificador **`com.avomo.oveng`**, confirmado.
+SDK 58 antes del primer build nativo.

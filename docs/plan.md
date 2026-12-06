@@ -389,12 +389,27 @@ obligatorio.
       `f14` es defecto de la prueba (`.first()` coge una foto oculta del
       feed) y `f43` es real e intermitente (el router vuelve a escribir el
       `token_hash` en la URL). Clasificados en F6_PLAN.md §1.2.
-- [ ] **F6.1** base viva (latido reforzado, limpieza, token fuera de la URL
-      por el router, selector de `f14`, parches SDK 57, notas de F5 al
-      archivo).
-- [ ] **F6.2** PWA instalable (manifest blanco y maskable, meta de iOS).
-- [ ] **F6.3** service worker, «Hay una versión nueva» y sin conexión.
-- [ ] **F6.4** invitación a instalar.
+- [ ] **F6.1** base viva (latido reforzado, limpieza, selector de `f14`,
+      parches SDK 57, notas de F5 al archivo). El token de `f43`, hecho en
+      F6.2.
+- [x] **F6.2 PWA instalable completa** (junta F6.2–F6.4 del plan y el rojo
+      de `f43`) — manifest blanco con `id`, iconos de la tortuga-O blanca
+      sobre verde (192, 512, **maskable** 512, táctil 180: el mismo en iPhone
+      y Android), meta de iOS en `index.html` y `404.html`. **Service worker**
+      generado tras el export (`scripts/build-sw.mjs`): carcasa precacheada,
+      HTML red primero, nada fuera del origen; **«Hay una versión nueva ·
+      Actualizar»**; **«Sin conexión»** llana con «Reintentar» (y
+      `offline.html` de último recurso). **Invitación** solo en el feed:
+      botón en Chrome/Android, gesto de Safari en iPhone, 14 días tras la ×,
+      nunca ya instalada. **iPhone instalada:** «Entrar» y el feed dicen que
+      hay que entrar una vez; recuperar contraseña avisa de que el enlace se
+      abre en Safari. **`f43`:** el token sale de la URL por el router (el
+      `replaceState` lo deshacía expo-router). Verificado con
+      `npm run verify:f62` (manifest servido, iconos, SW, cero errores de
+      instalabilidad de Chrome, nada de terceros en caché, sin red, versión
+      nueva, invitaciones, token y enlaces en frío) y `verify:all` **23 de
+      24** sin residuo: `f43` en verde, `f14` sigue rojo (la prueba). Lighthouse
+      12 ya no tiene categoría PWA. Capturas en `docs/verificacion/f62/`.
 - [ ] **F6.5** SDK 58.
 - [ ] **F6.6** primer APK interno (EAS, `com.avomo.oveng`).
 - [ ] **F6.7** paridad nativa: ubicación y compartir.
@@ -458,9 +473,12 @@ Fuera de esta lista, y sin prisa: imágenes y grupos.
 - **Tarjetas en nativo** (F5.5): se dibujan con el canvas del navegador; en
   iOS y Android haría falta `react-native-view-shot` o Skia. Y la **tarjeta
   de una medición** de aire ("Calidad del aire en Malabo hoy: Buena").
-- **Notificaciones push de verdad** (post-F3): service worker, un servidor
-  que las envíe y, en iOS, la PWA instalada. Hipótesis a contrastar en F3:
-  ¿la gente vuelve sin que la empujen? Si vuelve, la campana basta.
+- **Notificaciones push de verdad** (post-F3): el service worker y la PWA
+  instalable ya existen (F6.2); faltan VAPID, la tabla de suscripciones
+  (migración), quien las envíe desde la campana (Edge Function) y, en iOS,
+  16.4+ con la app instalada. Un solo emisor para web y nativo. Diseño en
+  [F6_PLAN.md](F6_PLAN.md) §2.4. Hipótesis a contrastar en F3: ¿la gente
+  vuelve sin que la empujen? Si vuelve, la campana basta.
 
 - **Mensajes de audio en el chat** (grabación con permisos del navegador,
   subida a Storage con RLS privada de los dos participantes, reproductor en la
