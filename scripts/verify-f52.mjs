@@ -442,12 +442,25 @@ try {
     else bad('no dice para qué se pide la zona');
     if (await seen(page.getByRole('button', { name: 'Ahora no' }))) ok('y es opcional: «Ahora no»');
     else bad('no se puede saltar');
+    // F6.1: el buscador de lugares (Open-Meteo) también se simula: era el único
+    // servicio externo de este paso, y un tropiezo suyo tumbaba la prueba.
+    await page.route('https://geocoding-api.open-meteo.com/**', (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          results: [
+            { id: 2309527, name: 'Bata', latitude: 1.8639, longitude: 9.7658, feature_code: 'PPLA', country: 'Guinea Ecuatorial', country_code: 'GQ', admin1: 'Litoral', population: 173046 },
+          ],
+        }),
+      }),
+    );
     await page.getByPlaceholder('Bata, Malabo, Málaga…').fill('Bata');
     await visible(page.getByRole('button', { name: /^Bata, / })).click({ timeout: 10000 });
     await visible(page.getByLabel('Enseñar mi ciudad en mi perfil')).click();
     await shot(page, '07-tu-zona');
     await visible(page.getByRole('button', { name: 'Guardar mi zona' })).click();
-    await page.waitForTimeout(2000);
+    for (let waited = 0; !zoneState.zoneSaved && waited < 10000; waited += 250) await page.waitForTimeout(250);
+    await page.waitForURL((u) => new URL(u).pathname.replace(basePath, '') === '/' || new URL(u).pathname.replace(basePath, '') === '', { timeout: 8000 }).catch(() => {});
     const z = zoneState.zoneSaved;
     const twoDecimals = (v) => Math.round(v * 100) / 100 === v;
     if (z && z.name === 'Bata' && twoDecimals(z.lat) && twoDecimals(z.lng) && z.visible === true && z.user_id === myId) {

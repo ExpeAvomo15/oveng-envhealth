@@ -144,6 +144,15 @@ fallo de la app:
   parte de F5.4 (qué pasa con una iniciativa cuando desaparece quien la
   organiza).
 
+## La `017` (F6.1): fuera del día de migraciones
+
+`017_keepalive.sql` se aplica **sola y ya**, sin esperar a juntarla con otras:
+no toca ninguna tabla existente y el latido contra la pausa de Supabase la
+necesita (ver 01_ARQUITECTURA.md). Probada encadenada (001 → 017) en PGlite:
+`anon` llama a `keepalive()` y escribe, una sola fila, y no lee ni escribe la
+tabla directamente. Tras aplicarla, lanzar a mano el workflow
+(`gh workflow run keepalive.yml`) y ver «✓ escritura: latido guardado».
+
 ## Pendiente de verificar contra la base real
 
 Lo que hoy solo está comprobado en PGlite o simulado en el navegador. Cada línea

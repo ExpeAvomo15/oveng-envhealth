@@ -78,7 +78,7 @@ for (const table of ['profiles', 'posts', 'follows', 'likes']) {
 
 if (failures > 0) {
   console.log('\nAplica supabase/migrations/001_initial_schema.sql antes de seguir.');
-  console.log('Instrucciones: docs/03_MODELO_DATOS.md → «Cómo aplicarlas».');
+  console.log('Instrucciones: docs/03c_OPERACION_BASE.md → «Cómo aplicarlas».');
   process.exit(1);
 }
 

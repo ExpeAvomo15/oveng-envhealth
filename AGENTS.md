@@ -14,14 +14,16 @@ biodiversidad), valoraciones comunitarias y huella ecológica personal.
 - **Producto:** @docs/00_VISION.md — el documento maestro.
 - **Estado real:** @docs/plan.md — fases y tareas; se marca al verificar.
 - **Bitácora:** @docs/notas.md — decisiones vigentes, pendientes y las dos
-  últimas sesiones. Lo anterior está en `docs/notas-archivo-*.md`, que se
-  consulta cuando hace falta el porqué y **no se importa con `@`**.
+  últimas sesiones. Lo anterior está en `docs/notas-archivo-*.md` y en
+  `docs/archivo/` (plan y notas de fases cerradas), que se consultan cuando hace
+  falta el porqué y **no se importan con `@`**.
 - **Arquitectura:** @docs/01_ARQUITECTURA.md
 - **Modelo de datos:** @docs/03_MODELO_DATOS.md — esquema, RLS y migraciones.
 - **Crecimiento y comunidad:** @docs/07_CRECIMIENTO.md — estrategia de
   distribución y lo que obliga a construir. Transversal, no es una fase.
-- **Datos en vivo (F4):** @docs/08_DATOS_EN_VIVO.md — fuentes, arquitectura
-  híbrida y procedencia siempre visible. Va tras F3, salvo F4.1.
+- **Datos en vivo (F4):** [docs/08_DATOS_EN_VIVO.md](docs/08_DATOS_EN_VIVO.md)
+  — fuentes, arquitectura híbrida y procedencia. **Se enlaza** desde F6.1: lo
+  que queda de F4 va tras F3, y sus reglas vigentes están en notas.md.
 
 ### Norte de producto
 

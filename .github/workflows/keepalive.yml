@@ -1,28 +1,40 @@
-# Latido contra la pausa de Supabase.
+# Latido contra la pausa de Supabase (F6.1).
 #
-# El plan gratuito pausa un proyecto tras ~7 días sin actividad, y con él cae
-# la app entera: feed, mapa, perfiles, todo lee de ahí. Pasó en octubre de
-# 2026. Cada dos días esto hace una lectura mínima y legítima de la API
-# pública —lo mismo que pide un visitante sin cuenta al abrir el mapa—, con la
-# clave publicable que ya está en Variables. Sin secretos nuevos.
+# El plan gratuito pausa un proyecto tras una semana con poca actividad de
+# base de datos, y con él cae la app entera. Pasó dos veces: en octubre y a
+# finales de noviembre de 2026 —esta última **con el latido anterior en
+# verde**: una lectura anónima cada dos días no bastó—.
 #
-# Si la petición falla, el job falla: GitHub avisa por correo y se ve en
-# Actions, en vez de enterarse por la app caída.
+# Desde F6.1, **cada día**:
+#   1. Una **escritura** real: `rpc/keepalive` (migración 017), una transacción
+#      que actualiza una sola fila. Es lo que Supabase cuenta como uso.
+#   2. Lecturas reales de tres tablas públicas, con recuento.
+# Con la clave publicable que ya está en Variables: sin secretos nuevos.
+#
+# Si algo falla, el job falla (GitHub manda su correo de Actions) **y** abre un
+# issue mencionando al dueño del repositorio, o comenta en el que ya esté
+# abierto. Para comprobar que el aviso llega:
+#   gh workflow run keepalive.yml -f simular_fallo=true
 name: Keepalive Supabase
 
 on:
   schedule:
-    # Cada dos días a las 06:17 UTC (un minuto suelto: en punto, GitHub va
-    # saturado y retrasa los cron).
-    - cron: '17 6 */2 * *'
+    # Cada día a las 06:17 UTC (un minuto suelto: en punto, GitHub va saturado).
+    - cron: '17 6 * * *'
   workflow_dispatch:
+    inputs:
+      simular_fallo:
+        description: 'Fallar a propósito para comprobar que llega el aviso'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   ping:
-    name: Lectura mínima
+    name: Escritura y lecturas reales
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -30,24 +42,71 @@ jobs:
       SUPABASE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
 
     steps:
-      - name: Leer una entidad
+      - name: Latido
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
             echo "::error::Faltan EXPO_PUBLIC_SUPABASE_URL o EXPO_PUBLIC_SUPABASE_ANON_KEY en Variables del repositorio."
             exit 1
           fi
+          if [ "${{ inputs.simular_fallo }}" = "true" ]; then
+            echo "::error::Fallo simulado a propósito (simular_fallo=true): comprueba que te ha llegado el aviso."
+            exit 1
+          fi
 
-          # `entities` es contenido curado y de lectura pública: una fila basta.
-          status=$(curl --silent --show-error --retry 3 --retry-delay 20 \
-            --output body.json --write-out '%{http_code}' \
-            --header "apikey: $SUPABASE_KEY" \
-            --header "Authorization: Bearer $SUPABASE_KEY" \
-            "$SUPABASE_URL/rest/v1/entities?select=slug&limit=1")
+          call() {  # método, ruta, [cuerpo] → imprime el código HTTP
+            curl --silent --show-error --retry 3 --retry-delay 20 --max-time 30 \
+              --output body.json --write-out '%{http_code}' \
+              --request "$1" \
+              --header "apikey: $SUPABASE_KEY" \
+              --header "Authorization: Bearer $SUPABASE_KEY" \
+              --header "Content-Type: application/json" \
+              --header "Prefer: count=exact" \
+              ${3:+--data "$3"} \
+              "$SUPABASE_URL$2"
+          }
 
-          echo "HTTP $status"
-          if [ "$status" != "200" ] || ! grep -q '"slug"' body.json; then
-            echo "::error::Supabase no respondió como se esperaba (HTTP $status). ¿Está pausado el proyecto?"
+          # 1. Escritura: la transacción que cuenta como uso.
+          status=$(call POST /rest/v1/rpc/keepalive '{}')
+          if [ "$status" = "200" ]; then
+            echo "✓ escritura: latido guardado ($(cat body.json))"
+          elif [ "$status" = "404" ] && grep -q 'PGRST202' body.json; then
+            echo "::warning::Falta la migración 017 (public.keepalive): solo se hacen lecturas, que en noviembre no bastaron. Aplícala."
+          else
+            echo "::error::La escritura del latido falló (HTTP $status). ¿Está pausado el proyecto?"
             cat body.json
             exit 1
           fi
-          echo "Supabase responde: $(cat body.json)"
+
+          # 2. Lecturas reales, con recuento (recorren la tabla).
+          # Con recuento exacto y una fila, PostgREST responde 206 (Partial Content).
+          for target in entities:id entity_metrics:entity_id profiles:id; do
+            table=${target%%:*}
+            status=$(call GET "/rest/v1/$table?select=${target#*:}&limit=1")
+            if [ "$status" != "200" ] && [ "$status" != "206" ]; then
+              echo "::error::Supabase no respondió al leer $table (HTTP $status). ¿Está pausado el proyecto?"
+              cat body.json
+              exit 1
+            fi
+            echo "✓ lectura de $table"
+          done
+
+      - name: Avisar con un issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Supabase: el latido ha fallado"
+          body="@$OWNER el latido de Supabase ha fallado ($(date -u '+%Y-%m-%d %H:%M UTC')).
+
+          - Ejecución: $RUN_URL
+          - Si el proyecto está pausado: https://supabase.com/dashboard/project/lutgqjvrxplwjrgtmvfg → Restore project.
+          - Cuando vuelva a responder, cierra este issue: el siguiente fallo abrirá uno nuevo."
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+            echo "Comentado en el issue #$existing"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

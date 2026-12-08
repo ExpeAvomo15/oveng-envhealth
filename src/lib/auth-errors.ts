@@ -58,6 +58,13 @@ export function translateAuthError(error: unknown): string {
     return MESSAGES[error.code] as string;
   }
 
+  // "Error sending recovery email" (500): el SMTP no ha podido mandarlo. Pasa
+  // con el remitente provisional de Resend para cualquier dirección que no sea
+  // la del dueño de la cuenta (F6.4). Antes salía en inglés (F6.1).
+  if (message.includes('error sending')) {
+    return 'No hemos podido enviar el correo ahora mismo. Inténtalo más tarde.';
+  }
+
   if (message.includes('database error saving new user')) {
     return DATABASE_SIGNUP_ERROR;
   }

@@ -83,14 +83,14 @@ El porqué de cada una, enlazado.
 - Cada verificación **termina** borrando sus cuentas de prueba y **empieza** borrando las que queden (red de seguridad). `verify:all` **no arranca sin la clave** (la base es la de producción) y falla si queda residuo. Nunca dos baterías a la vez. [cierre-1017] [F5.6]
 - **Latido anti-pausa**: `keepalive.yml` lee una entidad cada dos días; el plan gratuito de Supabase pausa a los ~7 días sin actividad. [cierre-1017] **No bastó**: pausado a finales de noviembre con el latido en verde. [F6.0]
 - Supabase: URL base sin `/rest/v1`; "Confirm email" desactivado (reactivarlo exige SMTP propio); rechaza `@example.com`. [verif-f11]
-- **Un proyecto de Supabase nuevo no hereda la config de Auth**: se repasa la checklist de @docs/01_ARQUITECTURA.md (Confirm email OFF, Site URL, Redirect URLs). [incidente-1108, archivo]
+- **Un proyecto de Supabase nuevo no hereda la config de Auth**: se repasa [01b_CHECKLIST_AUTH.md](01b_CHECKLIST_AUTH.md) (Confirm email OFF, Site URL, Redirect URLs, SMTP). [incidente-1108, archivo]
 - Chromium usa librerías de `~/.local/chromium-deps`; un `git push` con `HTTP 408` se arregla con `http.postBuffer` y HTTP/1.1. [verif-f11] [F2.4]
 
 - Chromium sin interfaz necesita Noto Color Emoji en `~/.local/share/fonts` para pintar 🛰️ y 📋.
 
 ### Datos en vivo
 
-- **Procedencia siempre visible**: 🛰️ estimación, 📡 estación, 📋 curado. Nunca un dato sin su origen. @docs/08_DATOS_EN_VIVO.md
+- **Procedencia siempre visible**: 🛰️ estimación, 📡 estación, 📋 curado. Nunca un dato sin su origen. [08_DATOS_EN_VIVO.md](08_DATOS_EN_VIVO.md)
 - Aire en **AQI europeo**, seis tramos oficiales; el curado de los mockups es otra escala y no se mezcla.
 - **Ubicación solo con permiso, pedido por un gesto**; vive en memoria, nunca en base ni dispositivo, y sale a dos decimales.
 - Una API externa caída **no rompe** nada: se cae al dato curado con su etiqueta. Claves de API, nunca en el bundle (F4.9).
@@ -123,6 +123,28 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 
 ---
 
+## 2026-12-06 — F6.1: puesta a punto antes de Android
+
+- **Arranque de sesión por debajo de 100.000 caracteres** (149.967 → la cifra
+  del cierre, en plan.md): F4 y F5 de plan.md a
+  [archivo/plan-archivo-f4-f5.md](archivo/plan-archivo-f4-f5.md); la sesión
+  F6.2, a [archivo/notas-archivo-f6.md](archivo/notas-archivo-f6.md);
+  `08_DATOS_EN_VIVO.md` **se enlaza** (es de F4 y sus reglas están aquí); lo
+  operativo sale a [03c_OPERACION_BASE.md](03c_OPERACION_BASE.md) y
+  [01b_CHECKLIST_AUTH.md](01b_CHECKLIST_AUTH.md). Los archivos viejos siguen en
+  `docs/` para no romper enlaces.
+- **Latido con escritura real**, diario: migración `017` (`keepalive()`,
+  una fila, RLS sin políticas), probada 001→017 en PGlite. Si falla, issue
+  mencionando al dueño. Se aplica sola, fuera del día de migraciones.
+- **Pruebas a la condición, no al reloj:** `f14` (la vista previa visible),
+  `f46` (espera a `read_at`, hasta 15 s) y `f52` (buscador de Open-Meteo
+  simulado). La app del chat marca bien como leído; `markRead` calla un error
+  de Supabase (anotado, sin tocar). `journey-f50` usa la empresa de prueba.
+- El error de envío de correo, en español; `verify:f43` lo comprueba.
+- SDK 57 al día (`expo` 57.0.34, `expo-router` 57.0.32): `expo-doctor` 21/21.
+- **Recuperar contraseña desde la app instalada en iPhone: hecho por el
+  autor**, de punta a punta (correo bilingüe, `token_hash`, entrar con la nueva).
+
 ## 2026-12-06 — F6.4: producción sin datos inventados
 
 - **Borrado** con el plan aprobado por el autor y copia previa en
@@ -144,47 +166,3 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 - Batería 24/25: `f46` («quedan 2 sin leer tras abrirla») espera 3 s fijos;
   probable tiempo, no limpieza. `f14` pasa porque el feed no tiene fotos: su
   defecto sigue. Las dos, F6.1.
-
-## 2026-12-06 — F6.2: PWA instalable, service worker e invitación
-
-Junta F6.2–F6.4 del plan de F6.0 y el rojo de `f43`. F6.1 sigue pendiente.
-
-- **SW escrito a mano y generado tras el export** (`build-sw.mjs` sobre
-  `sw-template.js`): versión = hash de la carcasa, así que un deploy con
-  cambios da otro `sw.js` y aparece «Hay una versión nueva · Actualizar».
-  HTML red primero; `_expo/static/` y `assets/` caché primero; **nada fuera
-  del origen ni que no sea GET**. Sin `skipWaiting` automático; al volver a la
-  app se busca versión. Interruptor: `build-sw.mjs --kill`.
-- **Todo export de los scripts genera `sw.js`**: la batería prueba lo que se
-  publica.
-- Manifest y `theme-color` **blancos**; el icono, la tortuga-O blanca sobre
-  verde, **el mismo** en iPhone (180) y Android (maskable 512, zona segura).
-- Sin red: pantalla que **tapa sin desmontar** (lo escrito sigue); si la app
-  arrancó sin red, al volver se recarga. `offline.html` si no hay carcasa.
-- Invitación **solo en el feed**, 14 días tras la ×, nunca instalada ni en
-  navegadores de Instagram/Facebook.
-- **`f43`, causa confirmada:** expo-router deshacía el `history.replaceState`
-  al repintar con la sesión (6 de 6 en una sonda con `verifyOtp` simulado).
-  Arreglo: `router.setParams`. Verde en la batería.
-- **Lecciones de prueba:** abrir una sesión CDP anula `context.setOffline`;
-  Lighthouse 12 ya no tiene categoría PWA (se usa
-  `Page.getInstallabilityErrors`); `beforeinstallprompt` no sale sin
-  interfaz y se simula.
-
-### Recuperar contraseña con la app instalada en iPhone
-
-La app instalada y Safari **no comparten almacenamiento**. Quien pide el
-cambio desde la app recibe un correo cuyo enlace **abre Safari**:
-
-- **Hoy (enlace PKCE, `?code=`)**: Safari no tiene el verificador, y
-  `/restablecer` dice «se abrió en un navegador distinto» con «Pedir un enlace
-  nuevo». Pidiéndolo **desde Safari**, funciona allí; luego se entra en la app
-  con la nueva. La pantalla de recuperar lo avisa antes de mandarlo («El enlace
-  se abrirá en Safari»).
-- **Con la plantilla de `token_hash`** (pendiente de Resend): el enlace vale en
-  Safari directamente; se elige la nueva allí y se entra en la app con ella.
-- En los dos casos la app instalada sigue sin sesión hasta entrar en ella:
-  «Entrar» lo dice («Solo esta vez») y el feed también, sin sesión.
-
-Comprobado: `verify:f62` en verde; `verify:all` **23 de 24** sin residuo,
-`f14` sigue rojo (la prueba, F6_PLAN §1.2; no se toca aquí).

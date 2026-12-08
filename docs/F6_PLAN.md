@@ -440,3 +440,10 @@ confirmado**.
   pasarlos a los datos de prueba de `scripts/lib/fixtures.mjs`.
 - Recuperar contraseña: el error de envío («Error sending recovery email») sale
   en inglés; traducirlo. La prueba en el iPhone instalado sigue pendiente.
+
+**Hecho en F6.1 (2026-12-06):** todo lo de la lista de arriba. Arranque de
+sesión en 98.729 caracteres; latido diario con escritura (`017`) e issue si
+falla; `f14`, `f46` y `f52` sin esperas fijas; `journey-f50` con datos de
+prueba; error de correo en español; SDK 57 al día. La prueba de recuperar
+contraseña en el iPhone instalado la hizo Expe: funciona de punta a punta.
+Siguiente: **F6.5, SDK 58**, antes del primer APK (F6.6).

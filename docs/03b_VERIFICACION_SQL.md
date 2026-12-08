@@ -159,7 +159,7 @@ select type, count(*) from public.entities group by type order by type;
 ```
 
 Esperado: 5 `lugar`, 5 `empresa`, 4 `iniciativa`. Catorce en total. Si sale
-vacío, la migración está pero el seed no — ver "Después de aplicar".
+vacío, la migración está pero el seed no — ver "Después de aplicar" en [03c_OPERACION_BASE.md](03c_OPERACION_BASE.md).
 
 **Las métricas son las de los mockups, exactamente.** Estos números se enseñan
 como datos reales, así que ni faltan ni sobran:

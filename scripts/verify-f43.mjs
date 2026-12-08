@@ -376,6 +376,14 @@ try {
       redirect = new URL(request.request().url()).searchParams.get('redirect_to');
       if (replyWith === 'ok') {
         await request.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      } else if (replyWith === 'smtp') {
+        // Lo que responde Supabase cuando el SMTP no lo manda (F6.4, Resend
+        // con remitente provisional y una dirección que no es la del dueño).
+        await request.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 500, error_code: 'unexpected_failure', msg: 'Error sending recovery email' }),
+        });
       } else {
         await request.fulfill({
           status: 429,
@@ -420,6 +428,20 @@ try {
       ok('el límite de envíos se dice en español: «espera 37 segundos»');
     } catch {
       bad('el límite de envíos no se traduce');
+    }
+
+    // F6.1: el correo que no sale, en llano y en español (antes, en inglés).
+    replyWith = 'smtp';
+    await page.goto(`${origin}/forgot-password`, { waitUntil: 'networkidle' });
+    await page.getByPlaceholder('tu@email.com').fill(account.email);
+    await page.getByRole('button', { name: 'Enviar enlace' }).click();
+    try {
+      await page.getByText('No hemos podido enviar el correo ahora mismo. Inténtalo más tarde.').waitFor({ timeout: 10000 });
+      if ((await page.getByText('Error sending', { exact: false }).count()) === 0) {
+        ok('si el correo no sale: «No hemos podido enviar el correo ahora mismo. Inténtalo más tarde.», sin inglés');
+      } else bad('el error de envío sigue enseñando el texto en inglés');
+    } catch {
+      bad('el error de envío no se traduce');
     }
   }
   await forgot.context.close();

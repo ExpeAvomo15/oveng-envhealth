@@ -301,13 +301,20 @@ try {
     }
     await shot(b.page, '06-lista-chats');
     await b.page.getByRole('link', { name: new RegExp(`^Conversación con ${accounts.a.name}`) }).click();
-    await b.page.waitForTimeout(3000);
-    const { count } = await users.b
-      .from('messages')
-      .select('*', { count: 'exact', head: true })
-      .eq('conversation_id', conversationId)
-      .neq('sender_id', ids.b)
-      .is('read_at', null);
+    // F6.1: se espera a que la base diga «leídos» (hasta 15 s), no 3 s fijos.
+    const unread = () =>
+      users.b
+        .from('messages')
+        .select('*', { count: 'exact', head: true })
+        .eq('conversation_id', conversationId)
+        .neq('sender_id', ids.b)
+        .is('read_at', null)
+        .then(({ count: n }) => n);
+    let count = await unread();
+    for (let waited = 0; count !== 0 && waited < 15000; waited += 500) {
+      await b.page.waitForTimeout(500);
+      count = await unread();
+    }
     if (count === 0) ok('al abrirla, quedan marcados como leídos en la base');
     else bad(`quedan ${count} sin leer tras abrirla`);
     const { data: selfRead } = await users.a.from('messages').update({ read_at: new Date().toISOString() }).eq('sender_id', ids.a).is('read_at', null).select();

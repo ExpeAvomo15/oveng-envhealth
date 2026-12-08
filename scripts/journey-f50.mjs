@@ -20,11 +20,17 @@ import { createClient } from '@supabase/supabase-js';
 
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { serveStatic } from './lib/static-server.mjs';
-import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
+import { finishTestRun, preCleanTestUsers, setupFixtures } from './lib/test-users.mjs';
 
 useLocalBrowserLibraries();
 const { chromium } = await import('playwright');
 await preCleanTestUsers();
+// F6.1: la empresa que se busca y se sigue es un dato de prueba (lib/fixtures.mjs);
+// en producción ya no hay empresas inventadas. La borra finishTestRun.
+if (!(await setupFixtures(['empresa']))) {
+  console.log('✗ Sin la clave de servicio no hay empresa que buscar ni seguir.');
+  process.exit(1);
+}
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);

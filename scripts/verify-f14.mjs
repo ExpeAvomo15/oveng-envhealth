@@ -328,11 +328,18 @@ try {
     bad(`tocar «Añadir imagen» no abre la galería (${blocked} apertura(s) por código bloqueada(s), como haría Safari)`);
   }
   if (chooser) await chooser.setFiles(photoPath);
-  await page.waitForTimeout(2500);
 
   await expectVisible('Cambiar imagen', 'la vista previa aparece con opción de cambiarla');
   {
-    const preview = await page.locator('[aria-label="Imagen de la publicación"], img[alt="Imagen de la publicación"]').first().boundingBox().catch(() => null);
+    // F6.1: solo la imagen **visible**. Las fotos del feed, debajo del modal,
+    // llevan la misma etiqueta; `.first()` a secas cogía una oculta (caja nula)
+    // en cuanto el feed tenía alguna foto. Y se espera a que esté, no 2,5 s.
+    const visiblePreview = page
+      .locator('[aria-label="Imagen de la publicación"], img[alt="Imagen de la publicación"]')
+      .filter({ visible: true })
+      .first();
+    await visiblePreview.waitFor({ timeout: 10000 }).catch(() => {});
+    const preview = await visiblePreview.boundingBox().catch(() => null);
     if (preview && Math.abs(preview.width - preview.height) < 2) ok('la vista previa es cuadrada, igual que se verá en el feed');
     else bad(`la vista previa no es cuadrada: ${JSON.stringify(preview)}`);
   }

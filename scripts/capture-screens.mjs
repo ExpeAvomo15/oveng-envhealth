@@ -48,7 +48,8 @@ const cuenta = {
   email: `oveng-f02c-${stamp}@ovengtest.dev`,
   password: `Captura-${stamp}-2026`,
   username: `eco_${stamp}`.slice(0, 30).toLowerCase(),
-  displayName: 'EcoGuinea',
+  // F6.1: antes «EcoGuinea», el nombre de una empresa inventada que ya no existe.
+  displayName: 'Captura de prueba',
 };
 
 const client = createClient(url, anonKey, { auth: { persistSession: false } });
