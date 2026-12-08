@@ -112,6 +112,11 @@ obligatorio.
       de otra app, «Abrir en Chrome»; iPhone en Safari, hoja con Compartir →
       Añadir; en Chrome o dentro de otra app, «Abre este enlace en Safari».
       `verify:f62` con cada navegador. Detalle en notas.md.
+- [x] **F6.2c la invitación sale a quien no la tiene instalada** — no salía
+      en los móviles del autor: F6.2 la escondía 14 días al tocar «Instalar»
+      (aceptado o no) o la ×. Clave nueva, la × la esconde 7 días, y entrada
+      fija «Instalar OVENG en tu móvil» en Perfil y en su menú ☰.
+      `verify:f62` con la clave vieja y con sesión. Detalle en notas.md.
 - [x] **F6.3 editar y eliminar lo propio** — «···» de Instagram en las
       publicaciones propias (Editar el texto, Eliminar con confirmación) y en
       las iniciativas propias (Editar, Cancelar con aviso a quien se unió).

@@ -76,7 +76,13 @@ export function storeZone(zoneId: string): Promise<void> {
  * invitación a instalar y la nota de «entra una vez en la app instalada».
  * Se guarda el instante en que se cerró; por dispositivo, como la zona.
  */
-export type DismissibleNotice = 'install-invite' | 'standalone-login';
+/**
+ * Avisos que se cierran con una ×. **`install-invite-v2`** (F6.2c): la clave
+ * `install-invite` de F6.2 se guardaba también al tocar «Instalar» en Android,
+ * aceptado **o rechazado**, y escondía la invitación 14 días en los móviles que
+ * ya la habían visto. Con la clave nueva, lo guardado antes deja de contar.
+ */
+export type DismissibleNotice = 'install-invite-v2' | 'standalone-login';
 
 const NOTICE_PREFIX = 'oveng.notice.';
 

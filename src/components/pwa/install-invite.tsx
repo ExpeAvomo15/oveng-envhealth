@@ -11,8 +11,13 @@ import { chromeIntentUrl, installPlatform, isIos, PWA_BASE, promptInstall, usePw
 import { copyLink } from '@/lib/share';
 import { colors, radius, screenPadding, spacing } from '@/theme';
 
-/** Días que un aviso cerrado tarda en volver. */
-const SNOOZE_DAYS = 14;
+/**
+ * Días que la invitación cerrada con la × tarda en volver (F6.2c: eran 14).
+ * Instalar sigue a mano siempre en Perfil (`InstallEntry`).
+ */
+const INVITE_SNOOZE_DAYS = 7;
+/** El aviso de la app instalada sin sesión. */
+const LOGIN_SNOOZE_DAYS = 14;
 
 /**
  * La invitación a instalar OVENG (F6.2, rehecha en F6.2b), en el feed y solo
@@ -31,14 +36,15 @@ const SNOOZE_DAYS = 14;
  * - **Ya instalada:** nada. Si es iPhone y no hay sesión, avisa de que la app
  *   instalada no comparte la sesión con Safari.
  *
- * Discreta: una fila con una ×, y cerrada no vuelve en 14 días. En nativo no
- * existe.
+ * Discreta: una fila con una ×, y cerrada no vuelve en 7 días; **solo la ×
+ * la esconde** (F6.2c: rechazar el diálogo ya no). Para instalar después, la
+ * entrada fija de Perfil. En nativo no existe.
  */
 export function InstallInvite({ hasSession }: { hasSession: boolean }) {
   const pwa = usePwa();
   const platform = installPlatform(pwa);
   const standaloneLogin = pwa.standalone && !hasSession && isIos();
-  const notice: DismissibleNotice | null = standaloneLogin ? 'standalone-login' : platform ? 'install-invite' : null;
+  const notice: DismissibleNotice | null = standaloneLogin ? 'standalone-login' : platform ? 'install-invite-v2' : null;
 
   // Hasta saber si se cerró hace poco, no se pinta: evita que aparezca y
   // desaparezca de golpe.
@@ -46,7 +52,7 @@ export function InstallInvite({ hasSession }: { hasSession: boolean }) {
   useEffect(() => {
     if (!notice) return;
     let active = true;
-    void isNoticeSnoozed(notice, SNOOZE_DAYS).then((value) => {
+    void isNoticeSnoozed(notice, notice === 'standalone-login' ? LOGIN_SNOOZE_DAYS : INVITE_SNOOZE_DAYS).then((value) => {
       if (active) setSnoozed(value);
     });
     return () => {
@@ -82,24 +88,32 @@ const SUBTITLES: Record<Exclude<InstallPlatform, null>, string> = {
   desktop: 'Ábrela como una app, en su propia ventana.',
 };
 
-function Invite({ platform, onClose }: { platform: Exclude<InstallPlatform, null>; onClose: () => void }) {
+/**
+ * Instalar OVENG, la acción (F6.2c): la comparten la invitación del feed y la
+ * entrada fija de Perfil. `act` se llama **dentro del toque**: el diálogo de
+ * Chrome solo se abre en un gesto. `sheet` es la hoja con los pasos, que quien
+ * la usa pinta una vez. `platform` es `null` donde no hay nada que instalar
+ * (ya instalada, nativo, escritorio sin el evento de Chrome).
+ */
+export function useInstallAction({ onAccepted }: { onAccepted?: () => void } = {}) {
+  const pwa = usePwa();
+  const platform = installPlatform(pwa);
   const [sheet, setSheet] = useState(false);
   const [installing, setInstalling] = useState(false);
-  const title = TITLES[platform];
 
   async function act() {
-    if (installing) return;
+    if (installing || !platform) return;
     if (platform === 'android' || platform === 'desktop') {
       setInstalling(true);
       const outcome = await promptInstall();
       setInstalling(false);
       if (outcome === 'accepted') {
         showToast('OVENG está en tu pantalla de inicio.');
-        onClose();
+        onAccepted?.();
         return;
       }
-      // Rechazado: Chrome no lo vuelve a ofrecer en esta visita; la fila se
-      // queda y el siguiente toque enseña los pasos del menú.
+      // Rechazado: Chrome no lo vuelve a ofrecer en esta visita; el siguiente
+      // toque enseña los pasos del menú.
       if (outcome === 'dismissed') return;
       if (platform === 'desktop') {
         showToast('Instálala desde el icono de instalar de la barra de direcciones.');
@@ -109,15 +123,59 @@ function Invite({ platform, onClose }: { platform: Exclude<InstallPlatform, null
     setSheet(true);
   }
 
+  const sheetElement = platform ? (
+    <InstallSheet platform={platform} visible={sheet} onClose={() => setSheet(false)} />
+  ) : null;
+  return { platform, act, installing, sheet: sheetElement };
+}
+
+function Invite({ platform, onClose }: { platform: Exclude<InstallPlatform, null>; onClose: () => void }) {
+  const install = useInstallAction({ onAccepted: onClose });
   return (
     <>
-      <Row title={title} onClose={onClose} onPress={act} busy={installing}>
+      <Row title={TITLES[platform]} onClose={onClose} onPress={() => void install.act()} busy={install.installing}>
         <Text variant="caption" color="textSecondary">
           {SUBTITLES[platform]}
         </Text>
       </Row>
-      <InstallSheet platform={platform} visible={sheet} onClose={() => setSheet(false)} />
+      {install.sheet}
     </>
+  );
+}
+
+/** El texto de la entrada fija: «en tu móvil» o «en tu ordenador». */
+export function installEntryLabel(platform: Exclude<InstallPlatform, null>): string {
+  return platform === 'desktop' ? 'Instalar OVENG en tu ordenador' : 'Instalar OVENG en tu móvil';
+}
+
+/**
+ * La entrada fija de Perfil (F6.2c), como el «Descargar la app» de Instagram o
+ * TikTok en la web: siempre ahí aunque se cierre la invitación del feed. Abre
+ * el mismo diálogo o la misma hoja. No se pinta donde no hay nada que instalar.
+ */
+export function InstallEntry({ install }: { install: ReturnType<typeof useInstallAction> }) {
+  if (Platform.OS !== 'web' || !install.platform) return null;
+  const label = installEntryLabel(install.platform);
+  return (
+    <Pressable
+      onPress={() => void install.act()}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.entry, pressed && styles.pressed]}>
+      <Image
+        source={require('../../assets/brand/tortuga-verde.png')}
+        style={styles.entryMark}
+        contentFit="contain"
+        accessibilityIgnoresInvertColors
+      />
+      <View style={styles.body}>
+        <Text variant="bodyStrong">{label}</Text>
+        <Text variant="caption" color="textSecondary">
+          A pantalla completa, desde tu pantalla de inicio.
+        </Text>
+      </View>
+      {install.installing ? null : <Ionicons name="chevron-forward" size={18} color={colors.icon} />}
+    </Pressable>
   );
 }
 
@@ -328,5 +386,17 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: spacing.xs },
   close: { padding: spacing.xs },
+  entry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  entryMark: { width: 28, height: 28 },
   pressed: { opacity: 0.6 },
 });

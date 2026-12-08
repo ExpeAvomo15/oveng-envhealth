@@ -14,6 +14,7 @@ import {
   type ProfileTab,
 } from '@/components/profile';
 
+import { InstallEntry, installEntryLabel, useInstallAction } from '@/components/pwa/install-invite';
 import { CreateInitiativeCta } from '@/components/search/create-initiative-cta';
 import { Button, Callout, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
@@ -31,6 +32,8 @@ export default function ProfileScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  // Instalar OVENG (F6.2c): entrada fija aquí y en el menú ☰.
+  const install = useInstallAction();
 
   const userId = profile?.id ?? null;
 
@@ -139,6 +142,13 @@ export default function ProfileScreen() {
         />
       </View>
 
+      {install.platform ? (
+        <View style={styles.inset}>
+          <InstallEntry install={install} />
+        </View>
+      ) : null}
+      {install.sheet}
+
       {/*
         El menú va en un Modal, no en una vista absoluta dentro de la cabecera.
         Dentro, la fila de contadores quedaba por encima en el orden de pintado
@@ -156,6 +166,20 @@ export default function ProfileScreen() {
           accessibilityLabel="Cerrar el menú"
           onPress={() => setMenuOpen(false)}>
           <View style={styles.menu}>
+            {install.platform ? (
+              <Pressable
+                onPress={() => {
+                  setMenuOpen(false);
+                  // En el mismo toque: el diálogo de Chrome solo se abre en un gesto.
+                  void install.act();
+                }}
+                accessibilityRole="menuitem"
+                accessibilityLabel={installEntryLabel(install.platform)}
+                style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}>
+                <Ionicons name="download-outline" size={20} color={colors.text} />
+                <Text variant="body">{installEntryLabel(install.platform)}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={handleSignOut}
               accessibilityRole="menuitem"

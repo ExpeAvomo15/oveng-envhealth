@@ -30,8 +30,11 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { createClient } from '@supabase/supabase-js';
+
 import { useLocalBrowserLibraries } from './lib/browser.mjs';
 import { serveStatic } from './lib/static-server.mjs';
+import { finishTestRun, preCleanTestUsers } from './lib/test-users.mjs';
 
 useLocalBrowserLibraries();
 const { chromium, devices } = await import('playwright');
@@ -49,6 +52,7 @@ if (!url || !anonKey) {
 }
 
 let failures = 0;
+await preCleanTestUsers();
 const ok = (m) => console.log(`  ✓ ${m}`);
 const bad = (m) => {
   failures += 1;
@@ -166,6 +170,8 @@ step('3. index.html y 404.html llevan lo mismo');
 }
 
 const browser = await chromium.launch();
+/** La cuenta de prueba de la sección 11; borra su perfil al acabar. */
+let account = null;
 
 /** Simula a Chrome ofreciendo instalar (headless nunca emite el evento real). */
 const offerInstall = (page) =>
@@ -374,7 +380,7 @@ try {
     );
 
     // Rechazado en el diálogo: la fila se queda y el siguiente toque da los pasos.
-    await p.evaluate(() => localStorage.removeItem('oveng.notice.install-invite'));
+    await p.evaluate(() => localStorage.removeItem('oveng.notice.install-invite-v2'));
     await p.reload({ waitUntil: 'networkidle' });
     await p.evaluate(() => {
       const event = new Event('beforeinstallprompt', { cancelable: true });
@@ -399,10 +405,10 @@ try {
     await offerInstall(p);
     await p.waitForTimeout(1000);
     check((await p.getByText('Instala OVENG en tu móvil').count()) === 0, 'cerrada, no vuelve al recargar aunque Chrome lo ofrezca otra vez', 'vuelve justo después de cerrarla');
-    await p.evaluate(() => localStorage.setItem('oveng.notice.install-invite', String(Date.now() - 15 * 24 * 3600 * 1000)));
+    await p.evaluate(() => localStorage.setItem('oveng.notice.install-invite-v2', String(Date.now() - 8 * 24 * 3600 * 1000)));
     await p.reload({ waitUntil: 'networkidle' });
     const back = await p.getByText('Instala OVENG en tu móvil').waitFor({ timeout: 8000 }).then(() => true, () => false);
-    check(back, 'a los 15 días vuelve', 'pasados 14 días no vuelve');
+    check(back, 'a los 8 días vuelve (la × la esconde 7)', 'pasados 7 días no vuelve');
     await ctx.close();
   }
 
@@ -497,6 +503,119 @@ try {
     await ctx.close();
   }
 
+  // --- 8b. Móviles que ya vieron la invitación de F6.2 (F6.2c) -------------------------------
+  step('8b. Móviles que ya vieron la de F6.2: la invitación vuelve a salir');
+  // Causa raíz de F6.2c: F6.2 guardaba «oveng.notice.install-invite» también al
+  // tocar «Instalar» en Android (aceptado o rechazado) y al cerrarla en iPhone,
+  // y la escondía 14 días. Esa clave ya no cuenta.
+  for (const [name, ua, title] of [['Android', ANDROID_UA, 'Instala OVENG en tu móvil'], ['iPhone', IPHONE_UA, 'Instala OVENG en tu iPhone']]) {
+    const ctx = await browser.newContext({ ...MOBILE, userAgent: ua, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => localStorage.setItem('oveng.notice.install-invite', String(Date.now() - 2 * 24 * 3600 * 1000)));
+    const p = await ctx.newPage();
+    await p.goto(`${origin}/`, { waitUntil: 'networkidle' });
+    const shown = await p.getByText(title, { exact: true }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    check(shown, `${name} con la clave de F6.2 guardada hace 2 días: la invitación sale`, `${name}: la clave vieja de F6.2 sigue escondiendo la invitación`);
+    await ctx.close();
+  }
+
+  // --- 8c. Con sesión: la invitación del feed y la entrada fija de Perfil (F6.2c) ----------
+  step('8c. Con sesión: invitación en el feed y «Instalar OVENG en tu móvil» en Perfil');
+  {
+    const stamp = Date.now().toString(36);
+    account = { email: `oveng-f62-${stamp}@ovengtest.dev`, password: `Verif-${stamp}-P`, username: `f62${stamp}` };
+    account.client = createClient(url, anonKey, { auth: { persistSession: false } });
+    const { data, error } = await account.client.auth.signUp({
+      email: account.email,
+      password: account.password,
+      options: { data: { username: account.username, display_name: 'Prueba Instalar' } },
+    });
+    if (error || !data.session) throw new Error(`no se pudo crear la cuenta de prueba: ${error?.message ?? 'sin sesión'}`);
+    account.id = data.user.id;
+    ok(`cuenta de prueba @${account.username}`);
+
+    const login = async (p) => {
+      await p.goto(`${origin}/login`, { waitUntil: 'networkidle' });
+      await p.getByPlaceholder('tu@email.com').fill(account.email);
+      await p.getByPlaceholder('Tu contraseña').fill(account.password);
+      await p.getByText('Entrar', { exact: true }).first().click();
+      await p.waitForTimeout(3500);
+    };
+    const entry = (p, label) => p.getByRole('button', { name: label, exact: true });
+    const closeSheet = (p) => p.getByTestId('install-sheet').getByRole('button', { name: 'Cerrar' }).click().catch(() => {});
+
+    // Android con sesión.
+    {
+      const ctx = await browser.newContext({ ...MOBILE, userAgent: ANDROID_UA, serviceWorkers: 'block' });
+      const p = await ctx.newPage();
+      await login(p);
+      await p.goto(`${origin}/`, { waitUntil: 'networkidle' });
+      const feed = await p.getByText('Instala OVENG en tu móvil', { exact: true }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+      check(feed, 'con sesión, el feed también invita a instalar', 'con sesión no hay invitación en el feed');
+      // Cerrarla en el feed no quita la entrada de Perfil.
+      await p.getByRole('button', { name: 'Cerrar la invitación' }).click().catch(() => {});
+
+      await p.goto(`${origin}/perfil`, { waitUntil: 'networkidle' });
+      const label = 'Instalar OVENG en tu móvil';
+      const visible = await entry(p, label).waitFor({ timeout: 10000 }).then(() => true, () => false);
+      check(visible, `Perfil: «${label}», aunque la invitación del feed esté cerrada`, `Perfil sin «${label}»`);
+      await shot(p, '11-perfil-instalar');
+      await entry(p, label).click().catch(() => {});
+      check((await sheetSays(p, 'Toca el menú ⋮')) && (await sheetSays(p, 'Instalar app')), 'sin el evento de Chrome, abre la hoja con ⋮ → «Instalar app»', 'la entrada de Perfil no abre los pasos');
+      await p.waitForTimeout(700);
+      await shot(p, '11b-perfil-pasos-android');
+      await closeSheet(p);
+      await offerInstall(p);
+      await entry(p, label).click().catch(() => {});
+      const prompted = await p.waitForFunction(() => window.__installPrompted === true, null, { timeout: 5000 }).then(() => true, () => false);
+      check(prompted, 'con el evento, la entrada de Perfil abre el diálogo de instalar de Chrome', 'con el evento, la entrada de Perfil no abre el diálogo');
+
+      // Menú ☰ de Perfil.
+      await p.reload({ waitUntil: 'networkidle' });
+      await p.getByRole('button', { name: 'Más opciones' }).first().click({ timeout: 10000 });
+      const item = p.getByRole('menuitem', { name: label });
+      const inMenu = await item.waitFor({ timeout: 5000 }).then(() => true, () => false);
+      await p.waitForTimeout(600);
+      await shot(p, '11c-menu-instalar');
+      await item.click().catch(() => {});
+      check(inMenu && (await sheetSays(p, 'Toca el menú ⋮')), `menú ☰: «${label}» abre la misma hoja`, 'el menú ☰ no ofrece instalar o no hace nada');
+      await ctx.close();
+    }
+
+    // iPhone con sesión.
+    {
+      const ctx = await browser.newContext({ ...MOBILE, userAgent: IPHONE_UA, serviceWorkers: 'block' });
+      const p = await ctx.newPage();
+      await login(p);
+      await p.goto(`${origin}/`, { waitUntil: 'networkidle' });
+      const feed = await p.getByText('Instala OVENG en tu iPhone', { exact: true }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+      check(feed, 'iPhone con sesión: el feed invita', 'iPhone con sesión: sin invitación en el feed');
+      await p.goto(`${origin}/perfil`, { waitUntil: 'networkidle' });
+      await entry(p, 'Instalar OVENG en tu móvil').click({ timeout: 10000 }).catch(() => {});
+      check(await sheetSays(p, 'Toca Compartir'), 'iPhone: la entrada de Perfil abre Compartir → «Añadir a pantalla de inicio»', 'iPhone: la entrada de Perfil no abre los pasos');
+      await p.waitForTimeout(700);
+      await shot(p, '11d-perfil-pasos-iphone');
+      await ctx.close();
+    }
+
+    // Ya instalada: ni invitación ni entrada.
+    {
+      const ctx = await browser.newContext({ ...MOBILE, userAgent: ANDROID_UA, serviceWorkers: 'block' });
+      await ctx.addInitScript(() => {
+        const original = window.matchMedia.bind(window);
+        window.matchMedia = (query) =>
+          query.includes('display-mode: standalone') ? { ...original(query), matches: true, media: query } : original(query);
+      });
+      const p = await ctx.newPage();
+      await login(p);
+      await p.goto(`${origin}/perfil`, { waitUntil: 'networkidle' });
+      await p.getByRole('button', { name: 'Editar perfil' }).first().waitFor({ timeout: 10000 }).catch(() => {});
+      await p.getByRole('button', { name: 'Más opciones' }).first().click().catch(() => {});
+      await p.waitForTimeout(500);
+      check((await p.getByText('Instalar OVENG', { exact: false }).count()) === 0, 'abierta como app instalada: Perfil y su menú no ofrecen instalar', 'instalada, Perfil sigue ofreciendo instalar');
+      await ctx.close();
+    }
+  }
+
   // --- 9. Recuperar contraseña: el token fuera de la URL ------------------------------------
   step('9. /restablecer: el token_hash sale de la URL al verificarlo (rojo de f43)');
   {
@@ -565,7 +684,8 @@ try {
   writeFileSync(join(DIST, 'sw.js'), swSource);
 }
 
+if (account?.id) await account.client.from('profiles').delete().eq('id', account.id).then(() => undefined, () => undefined);
 const files = readdirSync(SHOTS);
 console.log(`\n${'─'.repeat(64)}\nRESULTADO: ${failures === 0 ? 'todo en verde' : `${failures} fallo(s)`}.`);
 console.log(`Capturas en docs/verificacion/f62/ (${files.length})`);
-process.exit(failures === 0 ? 0 : 1);
+await finishTestRun(failures === 0 ? 0 : 1);

@@ -49,7 +49,7 @@ El porqué de cada una, enlazado.
 - Tokens semánticos y solo modo claro. Gris secundario **#737373**, no #8E8E8E (3,3:1 no pasa AA); #8E8E8E solo para iconos. [F0.2] [F5.3]
 - Barra inferior **sin etiquetas** (sustituye F0.2c); el nombre accesible de cada pestaña es la garantía. [F5.3]
 - Todo control que no hace nada **avisa**: nada pulsable sin respuesta. [F1.6] [F2.6]
-- **PWA:** SW generado tras el export, solo la carcasa del propio origen, HTML red primero, «Actualizar» sin `skipWaiting` automático; blanco, icono verde; invitación solo en el feed, 14 días. [F6.2]
+- **PWA:** SW generado tras el export, solo la carcasa del propio origen, HTML red primero, «Actualizar» sin `skipWaiting` automático; blanco, icono verde; invitación en el feed (la × la esconde 7 días) y entrada fija en Perfil y su menú ☰. [F6.2] [F6.2c]
 - En la web, **la URL se toca por el router** (`setParams`), nunca con `history` a sus espaldas: lo deshace. [F6.2]
 - **Elegir una foto la abre el toque** (`ImagePickTarget`: `<label>` + `<input type="file">`), nunca un clic por código: Safari lo bloquea. [F5.7]
 - **Compartir con marca:** tarjeta-imagen (historia y cuadrada) dibujada en canvas, entregada como **archivo** con el enlace en el texto; sin archivos, descarga + enlace copiado. Se dibuja **antes** del gesto de compartir (Safari). Vídeo y marca de agua, fase 2. [F5.5]
@@ -124,6 +124,26 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
   el icono y el splash nativos siguen siendo los de Expo.
 
 ---
+
+## 2026-12-08 — F6.2c: la invitación no salía en los móviles del autor
+
+- **Reproducido contra la demo publicada** (Android Chrome, iPhone Safari y
+  WhatsApp de Android emulados): sin estado guardado, la invitación **sí**
+  sale, con o sin sesión. Pages servía el último commit (mismo bundle) y el
+  service worker no era la causa: el HTML va red primero.
+- **Causa raíz:** el estado guardado en el móvil. F6.2 guardaba
+  `oveng.notice.install-invite` (14 días) al cerrarla con la × **y al tocar
+  «Instalar» en Android, aceptado o rechazado**; F6.2b mantuvo la clave, así
+  que quien ya la había visto no volvía a verla hasta ~20 de diciembre.
+  Reproducido: con esa clave guardada, cero invitaciones en los dos.
+- **Arreglo:** clave nueva `install-invite-v2` (lo guardado antes no cuenta);
+  solo la × la esconde, y 7 días; acción compartida (`useInstallAction`) entre
+  la invitación del feed y la **entrada fija «Instalar OVENG en tu móvil»**
+  de Perfil y de su menú ☰ (como el «Descargar la app» de Instagram y TikTok
+  en la web). Instalada, no aparece en ningún sitio.
+- `verify:f62` añade la clave vieja (Android e iPhone) y una cuenta de prueba:
+  feed con sesión, entrada de Perfil (hoja y diálogo), menú ☰, iPhone y
+  ya instalada.
 
 ## 2026-12-08 — F6.3: editar y eliminar lo propio, cancelar iniciativas
 
