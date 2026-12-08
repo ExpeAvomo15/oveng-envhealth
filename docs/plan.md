@@ -107,6 +107,11 @@ obligatorio.
       versión nueva · Actualizar», «Sin conexión», invitación a instalar, la
       app instalada de iPhone explicada, y el token fuera de la URL por el
       router. `verify:f62`; batería 23/24 (`f14`). Detalle en notas.md.
+- [x] **F6.2b la invitación a instalar siempre hace algo** — toda la fila es
+      un botón: diálogo de Chrome si lo hay; si no, hoja con el menú ⋮; dentro
+      de otra app, «Abrir en Chrome»; iPhone en Safari, hoja con Compartir →
+      Añadir; en Chrome o dentro de otra app, «Abre este enlace en Safari».
+      `verify:f62` con cada navegador. Detalle en notas.md.
 - [x] **F6.4 producción sin datos inventados** — con OK del autor y copia
       previa, fuera 10 entidades, 8 ofertas, 4 publicaciones y 2 cuentas de
       prueba; quedan 3 personas y los 18 lugares. Seeds solo de lugares; las

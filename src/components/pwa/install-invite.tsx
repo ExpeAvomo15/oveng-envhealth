@@ -2,28 +2,37 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components/ui';
+import { Button, Sheet, SheetStep, Text } from '@/components/ui';
 import { showToast } from '@/components/ui/toast';
 import { isNoticeSnoozed, snoozeNotice, type DismissibleNotice } from '@/lib/preferences';
-import { installPlatform, isIos, isMobile, promptInstall, usePwa } from '@/lib/pwa';
-import { colors, screenPadding, spacing } from '@/theme';
+import { chromeIntentUrl, installPlatform, isIos, PWA_BASE, promptInstall, usePwa, type InstallPlatform } from '@/lib/pwa';
+import { copyLink } from '@/lib/share';
+import { colors, radius, screenPadding, spacing } from '@/theme';
 
 /** Días que un aviso cerrado tarda en volver. */
 const SNOOZE_DAYS = 14;
 
 /**
- * La invitación a instalar OVENG (F6.2), en el feed y solo en el feed: quien
- * no ha llegado a ver nada todavía no tiene por qué instalar nada.
+ * La invitación a instalar OVENG (F6.2, rehecha en F6.2b), en el feed y solo
+ * en el feed: quien no ha llegado a ver nada todavía no tiene por qué instalar.
  *
- * - **Chrome y Android:** botón propio que abre el diálogo de instalar.
- * - **iPhone y iPad:** instalar es un gesto de Safari; se enseña cuál.
- * - **Ya instalada en iPhone y sin sesión:** en vez de invitar, avisa de que
- *   la app instalada no comparte la sesión con Safari y hay que entrar una vez.
+ * **Regla de F6.2b: tocarla siempre hace algo.** Toda la fila es un botón:
  *
- * Discreta: una fila con una ×, y cerrada no vuelve en 14 días. No sale en la
- * app instalada, ni en navegadores dentro de otra app, ni en nativo.
+ * - **Android con el diálogo de Chrome disponible:** lo abre.
+ * - **Android sin él** (ya rechazado, ya instalada, otro navegador): hoja con
+ *   los pasos del menú ⋮.
+ * - **Android dentro de otra app** (Instagram, Facebook…): hoja con «Abrir en
+ *   Chrome» y «Copiar enlace».
+ * - **iPhone en Safari:** hoja con los pasos de Compartir → Añadir a pantalla
+ *   de inicio. iOS no deja instalar con un botón: la hoja **es** la acción.
+ * - **iPhone en Chrome o dentro de otra app:** «Abre este enlace en Safari».
+ * - **Ya instalada:** nada. Si es iPhone y no hay sesión, avisa de que la app
+ *   instalada no comparte la sesión con Safari.
+ *
+ * Discreta: una fila con una ×, y cerrada no vuelve en 14 días. En nativo no
+ * existe.
  */
 export function InstallInvite({ hasSession }: { hasSession: boolean }) {
   const pwa = usePwa();
@@ -53,73 +62,211 @@ export function InstallInvite({ hasSession }: { hasSession: boolean }) {
   };
 
   if (standaloneLogin) return <StandaloneLogin onClose={close} />;
-  if (platform === 'ios') return <IosInvite onClose={close} />;
-  return <PromptInvite onClose={close} />;
+  if (!platform) return null;
+  return <Invite platform={platform} onClose={close} />;
 }
 
-function PromptInvite({ onClose }: { onClose: () => void }) {
-  const [installing, setInstalling] = useState(false);
-  const title = isMobile() ? 'Instala OVENG en tu móvil' : 'Instala OVENG en tu ordenador';
+const TITLES: Record<Exclude<InstallPlatform, null>, string> = {
+  android: 'Instala OVENG en tu móvil',
+  'android-inapp': 'Instala OVENG en tu móvil',
+  ios: 'Instala OVENG en tu iPhone',
+  'ios-other': 'Instala OVENG en tu iPhone',
+  desktop: 'Instala OVENG en tu ordenador',
+};
 
-  async function install() {
-    setInstalling(true);
-    const accepted = await promptInstall();
-    setInstalling(false);
-    if (accepted) showToast('OVENG está en tu pantalla de inicio.');
-    // Aceptado o no, el diálogo de Chrome ya no se puede volver a abrir: se
-    // retira la fila, y vuelve en 14 días si Chrome lo vuelve a ofrecer.
-    onClose();
+const SUBTITLES: Record<Exclude<InstallPlatform, null>, string> = {
+  android: 'Ábrela desde la pantalla de inicio, a pantalla completa y sin el navegador.',
+  'android-inapp': 'Ábrela desde la pantalla de inicio, a pantalla completa y sin el navegador.',
+  ios: 'Dos toques en Safari y la tendrás en tu pantalla de inicio.',
+  'ios-other': 'Se instala desde Safari: te decimos cómo.',
+  desktop: 'Ábrela como una app, en su propia ventana.',
+};
+
+function Invite({ platform, onClose }: { platform: Exclude<InstallPlatform, null>; onClose: () => void }) {
+  const [sheet, setSheet] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const title = TITLES[platform];
+
+  async function act() {
+    if (installing) return;
+    if (platform === 'android' || platform === 'desktop') {
+      setInstalling(true);
+      const outcome = await promptInstall();
+      setInstalling(false);
+      if (outcome === 'accepted') {
+        showToast('OVENG está en tu pantalla de inicio.');
+        onClose();
+        return;
+      }
+      // Rechazado: Chrome no lo vuelve a ofrecer en esta visita; la fila se
+      // queda y el siguiente toque enseña los pasos del menú.
+      if (outcome === 'dismissed') return;
+      if (platform === 'desktop') {
+        showToast('Instálala desde el icono de instalar de la barra de direcciones.');
+        return;
+      }
+    }
+    setSheet(true);
   }
 
   return (
-    <Row title={title} onClose={onClose}>
-      <Text variant="caption" color="textSecondary">
-        Ábrela desde la pantalla de inicio, a pantalla completa y sin el navegador.
-      </Text>
-      <Button label="Instalar" size="sm" onPress={install} loading={installing} style={styles.action} />
-    </Row>
+    <>
+      <Row title={title} onClose={onClose} onPress={act} busy={installing}>
+        <Text variant="caption" color="textSecondary">
+          {SUBTITLES[platform]}
+        </Text>
+      </Row>
+      <InstallSheet platform={platform} visible={sheet} onClose={() => setSheet(false)} />
+    </>
   );
 }
 
-function IosInvite({ onClose }: { onClose: () => void }) {
+/** La hoja con los pasos de cada navegador. */
+export function InstallSheet({
+  platform,
+  visible,
+  onClose,
+}: {
+  platform: Exclude<InstallPlatform, null>;
+  visible: boolean;
+  onClose: () => void;
+}) {
+  const home = typeof window !== 'undefined' ? `${window.location.origin}${PWA_BASE}` : PWA_BASE;
+  const copy = async () => showToast((await copyLink(home)) ? 'Enlace copiado' : 'No se ha podido copiar el enlace.');
+
+  if (platform === 'ios') {
+    return (
+      <Sheet visible={visible} title="Instala OVENG en tu iPhone" onClose={onClose} testID="install-sheet">
+        <Text variant="body" color="textSecondary">
+          En iPhone se instala desde Safari, con dos toques:
+        </Text>
+        <SheetStep n={1} icon="share-outline">
+          <Text variant="bodyStrong">Toca Compartir</Text>
+          <Text variant="caption" color="textSecondary">
+            El cuadrado con la flecha, abajo en la barra de Safari.
+          </Text>
+        </SheetStep>
+        <SheetStep n={2} icon="add-circle-outline">
+          <Text variant="bodyStrong">Elige «Añadir a pantalla de inicio»</Text>
+          <Text variant="caption" color="textSecondary">
+            Si no la ves, desliza la lista hacia arriba.
+          </Text>
+        </SheetStep>
+        <SheetStep n={3}>
+          <Text variant="bodyStrong">Toca «Añadir»</Text>
+          <Text variant="caption" color="textSecondary">
+            Aparecerá la tortuga de OVENG entre tus apps.
+          </Text>
+        </SheetStep>
+        <Text variant="caption" color="textSecondary">
+          Dentro tendrás que iniciar sesión una vez: no comparte la sesión con Safari.
+        </Text>
+        <Button label="Entendido" variant="tonal" fullWidth onPress={onClose} />
+      </Sheet>
+    );
+  }
+
+  if (platform === 'ios-other') {
+    return (
+      <Sheet visible={visible} title="Abre este enlace en Safari para instalar OVENG" onClose={onClose} testID="install-sheet">
+        <Text variant="body" color="textSecondary">
+          En iPhone, las apps como OVENG solo se instalan desde Safari.
+        </Text>
+        <SheetStep n={1} icon="link-outline">
+          <Text variant="bodyStrong">Copia el enlace</Text>
+        </SheetStep>
+        <SheetStep n={2} icon="compass-outline">
+          <Text variant="bodyStrong">Abre Safari y pégalo arriba</Text>
+        </SheetStep>
+        <SheetStep n={3} icon="share-outline">
+          <Text variant="bodyStrong">Compartir → «Añadir a pantalla de inicio»</Text>
+        </SheetStep>
+        <Button label="Copiar enlace" icon="link-outline" fullWidth onPress={copy} />
+      </Sheet>
+    );
+  }
+
+  if (platform === 'android-inapp') {
+    return (
+      <Sheet visible={visible} title="Abre este enlace en Chrome" onClose={onClose} testID="install-sheet">
+        <Text variant="body" color="textSecondary">
+          Desde el navegador de esta app no se puede instalar. En Chrome, sí.
+        </Text>
+        <Button
+          label="Abrir en Chrome"
+          icon="open-outline"
+          fullWidth
+          onPress={() => void Linking.openURL(chromeIntentUrl(home)).catch(copy)}
+        />
+        <Button label="Copiar enlace" icon="link-outline" variant="tonal" fullWidth onPress={copy} />
+        <Text variant="caption" color="textSecondary">
+          O toca ⋮ arriba a la derecha y elige «Abrir en el navegador».
+        </Text>
+      </Sheet>
+    );
+  }
+
+  // Android (o escritorio) sin el diálogo de Chrome.
   return (
-    <Row title="Instala OVENG en tu iPhone" onClose={onClose}>
-      {/* El gesto, dibujado: los dos iconos son los que se ven en Safari. */}
-      <View style={styles.steps} accessible accessibilityLabel="Toca Compartir y luego Añadir a pantalla de inicio.">
+    <Sheet visible={visible} title="Instala OVENG en tu móvil" onClose={onClose} testID="install-sheet">
+      <SheetStep n={1} icon="ellipsis-vertical">
+        <Text variant="bodyStrong">Toca el menú ⋮</Text>
         <Text variant="caption" color="textSecondary">
-          Toca
+          Arriba a la derecha, en Chrome.
         </Text>
-        <Ionicons name="share-outline" size={16} color={colors.iconPrimary} />
-        <Text variant="captionStrong">Compartir</Text>
+      </SheetStep>
+      <SheetStep n={2} icon="download-outline">
+        <Text variant="bodyStrong">Elige «Instalar app»</Text>
         <Text variant="caption" color="textSecondary">
-          y luego
+          En algunos móviles se llama «Añadir a pantalla de inicio».
         </Text>
-        <Ionicons name="add-circle-outline" size={16} color={colors.iconPrimary} />
-        <Text variant="captionStrong">Añadir a pantalla de inicio</Text>
-      </View>
+      </SheetStep>
+      <SheetStep n={3}>
+        <Text variant="bodyStrong">Confirma con «Instalar»</Text>
+      </SheetStep>
       <Text variant="caption" color="textSecondary">
-        Dentro tendrás que iniciar sesión una vez: no comparte la sesión con Safari.
+        Si en el menú ves «Abrir app», ya la tienes instalada: ábrela desde ahí. ¿No usas Chrome? Abre este enlace
+        en Chrome.
       </Text>
-    </Row>
+      <Button label="Copiar enlace" icon="link-outline" variant="tonal" fullWidth onPress={copy} />
+    </Sheet>
   );
 }
 
 function StandaloneLogin({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   return (
-    <Row title="Ya tienes OVENG en tu pantalla de inicio" onClose={onClose}>
+    <Row
+      title="Ya tienes OVENG en tu pantalla de inicio"
+      onClose={onClose}
+      onPress={() => router.push('/login')}
+      actionLabel="Iniciar sesión">
       <Text variant="caption" color="textSecondary">
         Para publicar o unirte, inicia sesión una vez aquí dentro: la app instalada no comparte la sesión con
         Safari.
       </Text>
-      <Button label="Iniciar sesión" size="sm" onPress={() => router.push('/login')} style={styles.action} />
     </Row>
   );
 }
 
-function Row({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <View style={styles.row} accessibilityRole="summary" accessibilityLabel={title}>
+function Row({
+  title,
+  onClose,
+  onPress,
+  actionLabel = 'Instalar',
+  busy = false,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  onPress: () => void;
+  /** El texto del botón; el nombre accesible de la fila es «Instalar OVENG» o este. */
+  actionLabel?: string;
+  busy?: boolean;
+  children: React.ReactNode;
+}) {
+  const content = (
+    <>
       <Image
         source={require('../../assets/brand/tortuga-verde.png')}
         style={styles.mark}
@@ -130,6 +277,24 @@ function Row({ title, onClose, children }: { title: string; onClose: () => void;
         <Text variant="subtitle">{title}</Text>
         {children}
       </View>
+      {/* El aspecto del botón, sin ser otro botón: el botón es toda la fila. */}
+      <View style={[styles.pill, busy && styles.pressed]}>
+        <Text variant="bodyStrong" color="textInverse">
+          {actionLabel}
+        </Text>
+      </View>
+    </>
+  );
+  return (
+    <View style={styles.row} accessibilityRole="summary" accessibilityLabel={title}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={actionLabel === 'Instalar' ? 'Instalar OVENG' : actionLabel}
+        accessibilityHint={title}
+        style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
+        {content}
+      </Pressable>
       <Pressable
         onPress={onClose}
         accessibilityRole="button"
@@ -145,7 +310,7 @@ function Row({ title, onClose, children }: { title: string; onClose: () => void;
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: screenPadding,
     paddingVertical: spacing.md,
@@ -153,10 +318,15 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     backgroundColor: colors.surface,
   },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   mark: { width: 36, height: 36 },
+  pill: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accent,
+  },
   body: { flex: 1, gap: spacing.xs },
-  steps: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs, rowGap: 2 },
-  action: { alignSelf: 'flex-start', marginTop: spacing.xs },
   close: { padding: spacing.xs },
   pressed: { opacity: 0.6 },
 });

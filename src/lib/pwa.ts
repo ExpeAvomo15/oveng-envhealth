@@ -200,33 +200,51 @@ export async function retryConnection(): Promise<boolean> {
   return true;
 }
 
-/** Abre el diálogo de instalar de Chrome. Devuelve si la persona aceptó. */
-export async function promptInstall(): Promise<boolean> {
+/**
+ * Abre el diálogo de instalar de Chrome. `accepted`/`dismissed` según la
+ * persona; `unavailable` si Chrome no lo ofreció (o falló al abrirlo): quien
+ * llama enseña entonces los pasos a mano, nunca un toque que no hace nada.
+ *
+ * `prompt()` se llama antes de cualquier `await`: Chrome solo lo acepta dentro
+ * del gesto.
+ */
+export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
   const event = deferredPrompt;
-  if (!event) return false;
+  if (!event) return 'unavailable';
   deferredPrompt = null;
   set({ canPrompt: false });
-  await event.prompt();
-  const { outcome } = await event.userChoice;
-  return outcome === 'accepted';
+  try {
+    await event.prompt();
+    const { outcome } = await event.userChoice;
+    return outcome;
+  } catch {
+    return 'unavailable';
+  }
 }
 
-export type InstallPlatform = 'prompt' | 'ios' | null;
-
 /**
- * Qué invitación cabe aquí:
+ * Qué invitación cabe aquí (F6.2b). Cada una tiene una acción al tocarla:
  *
- * - `prompt`: Chrome (Android o escritorio) ofreció instalar; botón propio.
- * - `ios`: iPhone o iPad en el navegador; instalar es un gesto de Safari
- *   (Compartir → Añadir a pantalla de inicio) y solo se puede explicar.
- * - `null`: ya instalada, o un navegador integrado (Instagram, Facebook…) desde
- *   el que no se puede instalar.
+ * - `android`: Chrome u otro navegador de Android. Con el evento de Chrome,
+ *   su diálogo; sin él (ya rechazado, ya instalada, otro navegador), los pasos
+ *   del menú ⋮.
+ * - `android-inapp`: dentro de Instagram, Facebook, WhatsApp…: no se puede
+ *   instalar; «Abrir en Chrome».
+ * - `ios`: Safari de iPhone o iPad. Instalar es un gesto de Safari y la hoja
+ *   con los pasos **es** la acción.
+ * - `ios-other`: Chrome, Firefox o el navegador de otra app en iPhone: «Abre
+ *   este enlace en Safari».
+ * - `desktop`: Chrome de escritorio, solo si ofreció instalar.
+ * - `null`: ya instalada, nativo, o un escritorio sin nada que ofrecer.
  */
+export type InstallPlatform = 'android' | 'android-inapp' | 'ios' | 'ios-other' | 'desktop' | null;
+
 export function installPlatform(pwa: PwaState): InstallPlatform {
   if (!isWeb || pwa.standalone) return null;
-  if (pwa.canPrompt) return 'prompt';
-  if (isIos() && !isInAppBrowser()) return 'ios';
-  return null;
+  const ua = window.navigator.userAgent;
+  if (isIos()) return isInAppBrowser(ua) || /CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser/.test(ua) ? 'ios-other' : 'ios';
+  if (/Android/.test(ua)) return isInAppBrowser(ua) || /; wv\)/.test(ua) ? 'android-inapp' : 'android';
+  return pwa.canPrompt ? 'desktop' : null;
 }
 
 /** iPhone, iPod o iPad (que desde iPadOS 13 dice ser un Mac con pantalla táctil). */
@@ -236,9 +254,19 @@ export function isIos(): boolean {
   return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 }
 
-/** Navegadores dentro de otra app: no ofrecen «Añadir a pantalla de inicio». */
-function isInAppBrowser(): boolean {
-  return /FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//.test(window.navigator.userAgent);
+/** Navegadores dentro de otra app: no ofrecen instalar. */
+function isInAppBrowser(ua: string): boolean {
+  return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|GSA\/|TikTok|musical_ly|Snapchat/.test(ua);
+}
+
+/**
+ * Enlace que abre la página en Chrome desde el navegador de otra app en
+ * Android (`intent:`). Si Chrome no está, Android abre la tienda o lo ignora:
+ * por eso va siempre junto a «Copiar enlace».
+ */
+export function chromeIntentUrl(href: string): string {
+  const url = new URL(href);
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${url.protocol.replace(':', '')};package=com.android.chrome;end`;
 }
 
 /** Si el navegador dice ser un móvil: cambia el texto de la invitación. */

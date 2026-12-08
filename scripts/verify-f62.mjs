@@ -16,6 +16,9 @@
  *   interfaz. Se comprueba lo que lo decide —Chrome no tiene ningún error de
  *   instalabilidad (`Page.getInstallabilityErrors`)— y la invitación se prueba
  *   con un evento simulado.
+ * - **F6.2b, tocar la invitación siempre hace algo**: cada navegador (Android
+ *   con y sin el evento, rechazado, dentro de Instagram; iPhone en Safari, en
+ *   Chrome y dentro de Instagram; ya instalada) se prueba por su agente.
  * - **Safari de iPhone**: en esta máquina no hay WebKit. La invitación de iOS
  *   y la app instalada se prueban con el agente de iPhone y
  *   `navigator.standalone`; el gesto real lo prueba una persona.
@@ -62,6 +65,10 @@ const ANDROID_UA =
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const INSTAGRAM_UA = `${IPHONE_UA} Instagram 350.0.0.0`;
+const IPHONE_CHROME_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
+const ANDROID_INSTAGRAM_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 Instagram 350.0.0.0';
 const MOBILE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-ES' };
 
 // --- 1. Build ----------------------------------------------------------------------------
@@ -330,8 +337,11 @@ try {
   }
   await context.close();
 
-  // --- 7. Invitación en Android ----------------------------------------------------------
-  step('7. Invitación en Android: botón propio, se cierra y no vuelve en 14 días');
+  // --- 7. Invitación en Android (F6.2b: tocarla siempre hace algo) ---------------------------
+  step('7. Android: con el diálogo de Chrome, sin él y dentro de otra app');
+  const tapInvite = (p) => p.getByRole('button', { name: 'Instalar OVENG' }).click({ timeout: 8000 });
+  const sheetSays = (p, text) =>
+    p.getByTestId('install-sheet').getByText(text, { exact: false }).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
   {
     const ctx = await browser.newContext({ ...MOBILE, userAgent: ANDROID_UA, serviceWorkers: 'block' });
     const p = await ctx.newPage();
@@ -341,24 +351,48 @@ try {
     await p.waitForTimeout(800);
     check((await p.getByText('Instala OVENG en tu móvil').count()) === 0, 'fuera del feed (Buscar) no se invita', 'la invitación sale fuera del feed');
 
+    // Sin el evento de Chrome (ya rechazado, ya instalada, otro navegador): antes no salía nada.
     await p.goto(`${origin}/`, { waitUntil: 'networkidle' });
-    await offerInstall(p);
-    const shown = await p.getByText('Instala OVENG en tu móvil', { exact: true }).waitFor({ timeout: 8000 }).then(() => true, () => false);
-    check(shown, 'en el feed: «Instala OVENG en tu móvil» con «Instalar»', 'no aparece la invitación en el feed de Android');
+    const shownNoEvent = await p.getByText('Instala OVENG en tu móvil', { exact: true }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    check(shownNoEvent, 'sin el evento de Chrome, la invitación sale igual (antes desaparecía)', 'sin el evento de Chrome no hay invitación');
     await shot(p, '01-invitacion-android');
+    await tapInvite(p);
+    const menuSteps = (await sheetSays(p, 'Toca el menú ⋮')) && (await sheetSays(p, 'Instalar app'));
+    check(menuSteps, 'tocarla sin el evento abre la hoja: «Toca el menú ⋮» → «Instalar app»', 'tocarla sin el evento no abre los pasos del menú');
+    await p.waitForTimeout(700);
+    await shot(p, '01b-android-pasos-menu');
+    await p.getByTestId('install-sheet').getByRole('button', { name: 'Cerrar' }).click();
 
-    await p.getByRole('button', { name: 'Instalar' }).click();
+    // Con el evento: el diálogo del sistema, al primer toque.
+    await offerInstall(p);
+    await tapInvite(p);
     const prompted = await p.waitForFunction(() => window.__installPrompted === true, null, { timeout: 5000 }).then(() => true, () => false);
-    check(prompted, '«Instalar» abre el diálogo de Chrome', '«Instalar» no abre el diálogo');
+    check(prompted, 'con el evento, tocarla abre el diálogo de instalar de Chrome', 'con el evento, tocarla no abre el diálogo');
     await p.getByText('OVENG está en tu pantalla de inicio.').waitFor({ timeout: 5000 }).then(
-      () => ok('aceptado: «OVENG está en tu pantalla de inicio.»'),
+      () => ok('aceptado: «OVENG está en tu pantalla de inicio.» y la fila se retira'),
       () => bad('aceptado, sin aviso'),
     );
 
-    // Cerrar con la ×.
+    // Rechazado en el diálogo: la fila se queda y el siguiente toque da los pasos.
     await p.evaluate(() => localStorage.removeItem('oveng.notice.install-invite'));
     await p.reload({ waitUntil: 'networkidle' });
-    await offerInstall(p);
+    await p.evaluate(() => {
+      const event = new Event('beforeinstallprompt', { cancelable: true });
+      event.prompt = async () => {
+        window.__dismissed = true;
+      };
+      event.userChoice = Promise.resolve({ outcome: 'dismissed' });
+      window.dispatchEvent(event);
+    });
+    await tapInvite(p);
+    await p.waitForFunction(() => window.__dismissed === true, null, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    const stillThere = (await p.getByRole('button', { name: 'Instalar OVENG' }).count()) === 1;
+    await tapInvite(p).catch(() => {});
+    check(stillThere && (await sheetSays(p, 'Toca el menú ⋮')), 'rechazado el diálogo, la fila sigue y el siguiente toque enseña los pasos', 'tras rechazar el diálogo, el siguiente toque no hace nada');
+    await p.getByTestId('install-sheet').getByRole('button', { name: 'Cerrar' }).click().catch(() => {});
+
+    // Cerrar con la ×.
     await p.getByRole('button', { name: 'Cerrar la invitación' }).click({ timeout: 8000 });
     check((await p.getByText('Instala OVENG en tu móvil').count()) === 0, 'la × la cierra', 'la × no la cierra');
     await p.reload({ waitUntil: 'networkidle' });
@@ -367,9 +401,26 @@ try {
     check((await p.getByText('Instala OVENG en tu móvil').count()) === 0, 'cerrada, no vuelve al recargar aunque Chrome lo ofrezca otra vez', 'vuelve justo después de cerrarla');
     await p.evaluate(() => localStorage.setItem('oveng.notice.install-invite', String(Date.now() - 15 * 24 * 3600 * 1000)));
     await p.reload({ waitUntil: 'networkidle' });
-    await offerInstall(p);
     const back = await p.getByText('Instala OVENG en tu móvil').waitFor({ timeout: 8000 }).then(() => true, () => false);
     check(back, 'a los 15 días vuelve', 'pasados 14 días no vuelve');
+    await ctx.close();
+  }
+
+  // Android dentro de otra app (Instagram): «Abrir en Chrome».
+  {
+    const ctx = await browser.newContext({ ...MOBILE, userAgent: ANDROID_INSTAGRAM_UA, serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
+    const p = await ctx.newPage();
+    await p.goto(`${origin}/`, { waitUntil: 'networkidle' });
+    await tapInvite(p);
+    const inApp = (await sheetSays(p, 'Desde el navegador de esta app no se puede instalar'))
+      && (await p.getByRole('button', { name: 'Abrir en Chrome' }).count()) === 1;
+    check(inApp, 'Android dentro de Instagram: tocarla abre «Abre este enlace en Chrome» con «Abrir en Chrome»', 'dentro de Instagram (Android) no ofrece abrir en Chrome');
+    await p.waitForTimeout(700);
+    await shot(p, '07-android-dentro-de-instagram');
+    await p.getByRole('button', { name: 'Copiar enlace' }).click();
+    const copied = await p.getByText('Enlace copiado').waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    check(copied && clip === `${host}${BASE}`, `«Copiar enlace» copia la portada (${clip})`, `«Copiar enlace»: aviso=${copied}, portapapeles=«${clip}»`);
     await ctx.close();
   }
 
@@ -390,31 +441,38 @@ try {
   }
 
   // --- 8. iPhone ---------------------------------------------------------------------------
-  step('8. iPhone: el gesto de Safari, y la app instalada sin sesión');
+  step('8. iPhone: Safari, Chrome, dentro de otra app y la app instalada');
   {
     const ctx = await browser.newContext({ ...MOBILE, userAgent: IPHONE_UA, serviceWorkers: 'block' });
     const p = await ctx.newPage();
     await p.goto(`${origin}/`, { waitUntil: 'networkidle' });
     const shown = await p.getByText('Instala OVENG en tu iPhone', { exact: true }).waitFor({ timeout: 8000 }).then(() => true, () => false);
-    const gesture = await p.getByText('Añadir a pantalla de inicio', { exact: true }).count();
-    check(shown && gesture > 0, 'Safari de iPhone: «Instala OVENG en tu iPhone» · Toca Compartir → Añadir a pantalla de inicio', 'no aparece la instrucción de iPhone');
-    await p.getByText('no comparte la sesión con Safari', { exact: false }).first().waitFor({ timeout: 2000 }).then(
-      () => ok('y avisa de que dentro habrá que entrar una vez'),
-      () => bad('la instrucción no avisa de la sesión'),
-    );
-    await shot(p, '02-instruccion-ios');
+    check(shown, 'Safari de iPhone: «Instala OVENG en tu iPhone» con «Instalar»', 'no aparece la invitación de iPhone');
+    await shot(p, '02-invitacion-ios');
+    await tapInvite(p);
+    const steps = (await sheetSays(p, 'Toca Compartir')) && (await sheetSays(p, 'Añadir a pantalla de inicio')) && (await sheetSays(p, 'Toca «Añadir»'));
+    check(steps, 'tocarla abre la hoja: Toca Compartir → «Añadir a pantalla de inicio» → «Añadir» (antes no hacía nada)', 'tocar la invitación de iPhone no abre los pasos');
+    check(await sheetSays(p, 'no comparte la sesión con Safari'), 'y avisa de que dentro habrá que entrar una vez', 'la hoja no avisa de la sesión');
+    await p.waitForTimeout(700);
+    await shot(p, '02b-instruccion-ios');
+    await p.getByRole('button', { name: 'Entendido' }).click();
     await p.getByRole('button', { name: 'Cerrar la invitación' }).click();
     await p.reload({ waitUntil: 'networkidle' });
     await p.waitForTimeout(1000);
-    check((await p.getByText('Instala OVENG en tu iPhone').count()) === 0, 'cerrada, no vuelve', 'la instrucción de iPhone vuelve tras cerrarla');
+    check((await p.getByText('Instala OVENG en tu iPhone').count()) === 0, 'cerrada con la ×, no vuelve', 'la invitación de iPhone vuelve tras cerrarla');
     await ctx.close();
   }
-  {
-    const ctx = await browser.newContext({ ...MOBILE, userAgent: INSTAGRAM_UA, serviceWorkers: 'block' });
+  for (const [name, ua] of [['Chrome de iPhone', IPHONE_CHROME_UA], ['Instagram en iPhone', INSTAGRAM_UA]]) {
+    const ctx = await browser.newContext({ ...MOBILE, userAgent: ua, serviceWorkers: 'block' });
     const p = await ctx.newPage();
     await p.goto(`${origin}/`, { waitUntil: 'networkidle' });
-    await p.waitForTimeout(1000);
-    check((await p.getByText('Instala OVENG', { exact: false }).count()) === 0, 'dentro del navegador de Instagram (no se puede instalar), no invita', 'invita dentro de Instagram');
+    await tapInvite(p).catch(() => {});
+    const safari = await p.getByText('Abre este enlace en Safari para instalar OVENG', { exact: true }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    check(safari && (await p.getByRole('button', { name: 'Copiar enlace' }).count()) === 1, `${name}: tocarla dice «Abre este enlace en Safari para instalar OVENG» con «Copiar enlace»`, `${name}: no lleva a Safari`);
+    if (name.startsWith('Chrome')) {
+      await p.waitForTimeout(700);
+      await shot(p, '08-iphone-chrome');
+    }
     await ctx.close();
   }
   {

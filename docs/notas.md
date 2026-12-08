@@ -123,6 +123,25 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 
 ---
 
+## 2026-12-08 — F6.2b: la invitación a instalar siempre hace algo
+
+- **Causa raíz**, reproducida en la demo publicada con los agentes de iPhone y
+  Android: en iPhone la invitación era **texto** con los pasos, sin nada
+  pulsable; en Android solo se pintaba si Chrome había emitido
+  `beforeinstallprompt`, que no emite si ya se rechazó, ya está instalada o
+  no le parece aún (criterio de uso): la fila desaparecía.
+- **Arreglo:** toda la fila es un botón («Instalar OVENG») y cada navegador
+  tiene su acción: diálogo de Chrome; si no está, hoja con ⋮ → «Instalar
+  app»; Android dentro de otra app, «Abrir en Chrome» (`intent:`) y «Copiar
+  enlace»; Safari de iPhone, hoja con Compartir → Añadir a pantalla de inicio
+  → Añadir; Chrome de iPhone o dentro de otra app, «Abre este enlace en Safari
+  para instalar OVENG». Rechazar el diálogo no retira la fila: el siguiente
+  toque da los pasos. Escritorio sin el evento, sin invitación.
+- **`Sheet`** (`src/components/ui/sheet.tsx`): la hoja inferior de Instagram,
+  con `SheetAction` y `SheetStep`. La reutiliza el «···» de F6.3.
+- **Regla de la casa en AGENTS.md:** se comporta como cualquier app social
+  conocida; ante la duda, el patrón de Instagram.
+
 ## 2026-12-06 — F6.1: puesta a punto antes de Android
 
 - **Arranque de sesión por debajo de 100.000 caracteres** (149.967 → la cifra

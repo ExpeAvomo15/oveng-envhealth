@@ -36,6 +36,15 @@ debajo. Ante la duda: "¿un usuario de Instagram se sentiría en casa aquí, o
 notaría torpeza?". La última auditoría contra ese listón está en
 `docs/auditoria-v1.md`.
 
+### Regla de la casa: se comporta como cualquier app social conocida
+
+OVENG debe comportarse como Instagram, TikTok o Facebook. **Ante cualquier
+duda de interacción, se copia el patrón de Instagram**: lo que allí funciona
+con un toque, aquí también (el «···» de lo propio, borrar con confirmación,
+editar el texto al instante, la hoja inferior). Y **ningún toque se queda sin
+respuesta**: si el sistema no deja hacer algo con un botón (instalar en
+iPhone), la respuesta es una hoja que explica cómo.
+
 ## Stack
 
 - React Native + Expo (SDK estable) + TypeScript estricto + expo-router
