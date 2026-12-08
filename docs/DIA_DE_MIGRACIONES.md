@@ -144,7 +144,7 @@ fallo de la app:
   parte de F5.4 (qué pasa con una iniciativa cuando desaparece quien la
   organiza).
 
-## La `017` (F6.1): fuera del día de migraciones
+## La `017` (F6.1): fuera del día de migraciones — **aplicada el 2026-12-08**
 
 `017_keepalive.sql` se aplica **sola y ya**, sin esperar a juntarla con otras:
 no toca ninguna tabla existente y el latido contra la pausa de Supabase la
@@ -153,7 +153,7 @@ necesita (ver 01_ARQUITECTURA.md). Probada encadenada (001 → 017) en PGlite:
 tabla directamente. Tras aplicarla, lanzar a mano el workflow
 (`gh workflow run keepalive.yml`) y ver «✓ escritura: latido guardado».
 
-## La `018` (F6.3): fuera del día de migraciones, a petición del autor
+## La `018` (F6.3): fuera del día de migraciones — **aplicada el 2026-12-08**
 
 `018_edit_cancel_own.sql` también se aplica **sola**, porque F6.3 se verifica
 contra la demo real (`verify:f63`). Hace tres cosas:
@@ -171,7 +171,7 @@ Probada encadenada (001 → 018) en PGlite con 30 casos (editar y borrar en
 negativo, cascadas, el mensaje que queda sin publicación, avisos, cancelar en
 negativo, no deshacer, no unirse, sin recordatorios).
 
-**Cómo aplicarla (con la 017, que tampoco está):** Supabase → SQL Editor → New
+**Cómo se aplicó (con la 017):** Supabase → SQL Editor → New
 query → pegar `017_keepalive.sql` entero → Run → otra query → pegar
 `018_edit_cancel_own.sql` entero → Run. Las dos van en `begin…commit`: si algo
 falla, no queda nada a medias. Después, `npm run verify:f63` en verde.
@@ -224,7 +224,8 @@ real el 2026-11-15.**
 **018 (F6.3)** — `verify:f63`. El 2026-12-08, sin la 018 aplicada: en verde
 todo lo que no depende de ella (editar, eliminar, cascadas, Storage, chat, RLS
 en negativo de publicaciones, editar la iniciativa).
-- [ ] A no cambia la foto de su publicación (42501).
-- [ ] Cambiar la hora de una iniciativa → aviso en la campana de quien se unió.
-- [ ] Cancelar desde el anuncio del feed → aviso, anuncio fuera, ficha
+Con la 018 aplicada (2026-12-08), `verify:f63` entero en verde:
+- [x] A no cambia la foto de su publicación (42501).
+- [x] Cambiar la hora de una iniciativa → aviso en la campana de quien se unió.
+- [x] Cancelar desde el anuncio del feed → aviso, anuncio fuera, ficha
       «Cancelada» sin Unirme, fuera de Buscar; nadie se une ni la edita.

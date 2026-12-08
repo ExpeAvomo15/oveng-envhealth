@@ -40,7 +40,7 @@ El porqué de cada una, enlazado.
 - Con una iniciativa la relación es **Unirme**, no Seguir; crearla publica su anuncio (`posts.entity_id` a la iniciativa); el perfil enseña «Organiza» y «Participa», públicas. [F5.4]
 - Iniciativas **autocontenidas**: sin enlaces externos (aviso al pegar, `012` en la base); el único enlace externo es la web de una entidad. [F5.4]
 - La iniciativa **cae con su organizadora** y su anuncio con ella; las de la comunidad, con lugar: `016`. [F5.4]
-- 010–016 **aplicadas el 2026-11-15**. [F5.4] [F5.5]
+- 010–016 **aplicadas el 2026-11-15**; 017 y 018, **el 2026-12-08**. [F5.4] [F5.5] [F6.1] [F6.3]
 - **Lo propio se edita y se borra como en Instagram**: de una publicación, solo el texto (`018`); borrarla se lleva comentarios, «me gusta», avisos y su foto. Una iniciativa **se cancela**, no se borra: `cancelled_at` lo pone la base, no se deshace, avisa a quien se unió y retira su anuncio; cambiar fecha, hora o lugar también avisa. [F6.3]
 
 ### Interfaz
@@ -126,6 +126,13 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
 ---
 
 ## 2026-12-08 — F6.3: editar y eliminar lo propio, cancelar iniciativas
+
+- **Cierre:** 017 y 018 aplicadas por el autor el 2026-12-08 (un primer
+  intento no llegó a la base: la API seguía sin `cancelled_at` ni
+  `keepalive()`; se comprobó con `to_regclass` en el SQL Editor). Tras
+  aplicarlas: `rpc/keepalive` responde 200 con la clave anónima, la tabla no
+  se lee ni se escribe directamente, y el workflow a mano dice «✓ escritura:
+  latido guardado». **Batería 26/26 en verde**, sin residuo en Auth.
 
 - **No existía**: ni F6.3 en el historial ni «···» en ninguna publicación.
   Editar una iniciativa sí (F5.1, «Editar página»), sin avisar a nadie.

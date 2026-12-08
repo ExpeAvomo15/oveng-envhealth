@@ -601,8 +601,8 @@ Viven en `supabase/migrations/`:
 | `014_initiative_reminders.sql` | Recordatorios en la campana: `notifications.entity_id`, tipos `reminder_day`/`reminder_soon`, `sync_my_reminders()` (F5.2). **Aplicada el 2026-11-15.** |
 | `015_profile_zones.sql` | La zona de cada persona: `profile_zones` (privada) y la vista `public_profile_zones` (F5.2). **Aplicada el 2026-11-15.** |
 | `016_initiative_lifecycle.sql` | La iniciativa cae con su organizadora, su anuncio se retira con ella y las de la comunidad necesitan lugar (F5.4). **Aplicada el 2026-11-15.** |
-| `017_keepalive.sql` | Latido con escritura real: `keepalive_beats` (una fila, RLS sin políticas) y `keepalive()` para `anon` (F6.1). Se aplica sola, fuera del día de migraciones. |
-| `018_edit_cancel_own.sql` | Editar solo el texto de una publicación (`grant update (content, hashtags)`), cancelar iniciativas (`cancelled_at`) y los avisos `initiative_updated` / `initiative_cancelled` (F6.3). Se aplica sola. |
+| `017_keepalive.sql` | Latido con escritura real: `keepalive_beats` (una fila, RLS sin políticas) y `keepalive()` para `anon` (F6.1). Se aplica sola. **Aplicada el 2026-12-08.** |
+| `018_edit_cancel_own.sql` | Editar solo el texto de una publicación (`grant update (content, hashtags)`), cancelar iniciativas (`cancelled_at`) y los avisos `initiative_updated` / `initiative_cancelled` (F6.3). Se aplica sola. **Aplicada el 2026-12-08.** |
 
 Cada una va envuelta en `begin; … commit;`: si algo falla a mitad, no queda nada
 aplicado a medias.

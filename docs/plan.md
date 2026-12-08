@@ -112,12 +112,11 @@ obligatorio.
       de otra app, «Abrir en Chrome»; iPhone en Safari, hoja con Compartir →
       Añadir; en Chrome o dentro de otra app, «Abre este enlace en Safari».
       `verify:f62` con cada navegador. Detalle en notas.md.
-- [ ] **F6.3 editar y eliminar lo propio** — «···» de Instagram en las
+- [x] **F6.3 editar y eliminar lo propio** — «···» de Instagram en las
       publicaciones propias (Editar el texto, Eliminar con confirmación) y en
       las iniciativas propias (Editar, Cancelar con aviso a quien se unió).
-      Migración `018`. **Código hecho y commiteado; falta aplicar la 017 y la
-      018 y ver `verify:f63` en verde** (sin la 018, en verde todo lo que no
-      depende de ella). Detalle en notas.md.
+      Migración `018`, aplicada con la `017` el 2026-12-08. `verify:f63` en
+      verde; batería 26/26. Detalle en notas.md.
 - [x] **F6.4 producción sin datos inventados** — con OK del autor y copia
       previa, fuera 10 entidades, 8 ofertas, 4 publicaciones y 2 cuentas de
       prueba; quedan 3 personas y los 18 lugares. Seeds solo de lugares; las
