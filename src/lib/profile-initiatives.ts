@@ -23,6 +23,8 @@ export type ProfileInitiative = {
   locationName: string | null;
   category: string;
   joinedCount: number;
+  /** F6.3: cancelada por quien la organiza. Falso sin la `018`. */
+  cancelled: boolean;
 };
 
 type Raw = {
@@ -33,9 +35,22 @@ type Raw = {
   location_name: string | null;
   category: string;
   joined_count?: { count: number }[];
+  cancelled_at?: string | null;
 };
 
-const COLUMNS = 'id, slug, name, starts_at, location_name, category, joined_count:initiative_participants ( count )';
+const BASE_COLUMNS = 'id, slug, name, starts_at, location_name, category, joined_count:initiative_participants ( count )';
+/** ¿Está la `018`? Se supone que sí; si la columna falta, se pide sin ella y se recuerda. */
+let withCancelled = true;
+const columns = () => (withCancelled ? `${BASE_COLUMNS}, cancelled_at` : BASE_COLUMNS);
+
+async function withFallback<T extends { error: { code?: string; message?: string } | null }>(run: () => PromiseLike<T>): Promise<T> {
+  const result = await run();
+  if (withCancelled && result.error && /cancelled_at/.test(result.error.message ?? '')) {
+    withCancelled = false;
+    return run();
+  }
+  return result;
+}
 
 function toItem(row: Raw | null): ProfileInitiative | null {
   if (!row || !row.starts_at) return null;
@@ -47,6 +62,7 @@ function toItem(row: Raw | null): ProfileInitiative | null {
     locationName: row.location_name,
     category: row.category,
     joinedCount: row.joined_count?.[0]?.count ?? 0,
+    cancelled: Boolean(row.cancelled_at),
   };
 }
 
@@ -62,23 +78,27 @@ export function sortForProfile(items: ProfileInitiative[], now = Date.now()): Pr
 }
 
 export async function fetchOrganized(userId: string): Promise<ProfileInitiative[]> {
-  const { data, error } = await db
-    .from('entities')
-    .select(COLUMNS)
-    .eq('created_by', userId)
-    .eq('type', 'iniciativa')
-    .not('starts_at', 'is', null)
-    .limit(60);
+  const { data, error } = await withFallback(() =>
+    db
+      .from('entities')
+      .select(columns())
+      .eq('created_by', userId)
+      .eq('type', 'iniciativa')
+      .not('starts_at', 'is', null)
+      .limit(60),
+  );
   if (error) throw error;
-  return sortForProfile(((data ?? []) as Raw[]).map(toItem).filter((item): item is ProfileInitiative => item !== null));
+  return sortForProfile(((data ?? []) as unknown as Raw[]).map(toItem).filter((item): item is ProfileInitiative => item !== null));
 }
 
 export async function fetchParticipating(userId: string): Promise<ProfileInitiative[]> {
-  const { data, error } = await db
-    .from('initiative_participants')
-    .select(`entity:entities!initiative_participants_entity_id_fkey ( ${COLUMNS} )`)
-    .eq('user_id', userId)
-    .limit(60);
+  const { data, error } = await withFallback(() =>
+    db
+      .from('initiative_participants')
+      .select(`entity:entities!initiative_participants_entity_id_fkey ( ${columns()} )`)
+      .eq('user_id', userId)
+      .limit(60),
+  );
   if (error) throw error;
   return sortForProfile(
     ((data ?? []) as unknown as { entity: Raw | null }[]).map((row) => toItem(row.entity)).filter((item): item is ProfileInitiative => item !== null),

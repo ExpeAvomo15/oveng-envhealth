@@ -408,6 +408,27 @@ quita a los dos. Solo el destinatario lee y cambia `read` (`grant update
 (read)`). Caen en cascada con lo que las originó. En la publicación de
 Realtime: la campana se actualiza sola.
 
+### Editar y eliminar lo propio, cancelar iniciativas (F6.3, migración `018`)
+
+- **Publicaciones:** la política de UPDATE de la `001` dice quién (su autor);
+  desde la `018`, el permiso de columna dice qué: **solo `content` y
+  `hashtags`**. La foto, la fecha y la entidad no cambian, como en Instagram.
+  Borrar es la política de la `001`: caen en cascada comentarios, «me gusta» y
+  avisos; `messages.shared_post_id` queda nulo (la app dice «Esta publicación
+  ya no está disponible») y la app borra la foto de Storage si es de
+  `post-images/{uid}/post-…`.
+- **`entities.cancelled_at`:** quien administra una iniciativa de la comunidad
+  la cancela (`grant update (cancelled_at)`); la hora la pone el trigger, no se
+  deshace, no se cancela una ya celebrada y una cancelada no se edita. Nadie se
+  une a una cancelada (política de `initiative_participants`) y no genera
+  recordatorios. La app la quita de Buscar, el mapa y «cerca de ti»; su ficha
+  y el perfil de quien la organiza dicen «Cancelada».
+- **`notify_initiative_change`** (`after update`, `security definer`): al
+  cancelar, aviso `initiative_cancelled` a cada participante, fuera sus
+  recordatorios y su anuncio; si cambian fecha, hora o lugar, aviso
+  `initiative_updated` (uno sin leer por persona) y recordatorios rehechos.
+  `notifications_reminder_once` pasa a ser solo de los recordatorios.
+
 ## Políticas RLS
 
 Dos patrones. En las once tablas públicas, **cualquiera lee**; lo que escribe la
@@ -419,10 +440,10 @@ ningún anónimo lee nada.
 | Tabla      | SELECT            | INSERT                       | UPDATE                       | DELETE                       |
 | ---------- | ----------------- | ---------------------------- | ---------------------------- | ---------------------------- |
 | `profiles` | público (`true`)  | `auth.uid() = id`            | `auth.uid() = id`            | `auth.uid() = id`            |
-| `posts`    | público (`true`)  | `auth.uid() = author_id`     | `auth.uid() = author_id`     | `auth.uid() = author_id`     |
+| `posts`    | público (`true`)  | `auth.uid() = author_id`     | `auth.uid() = author_id`; solo texto (`018`) | `auth.uid() = author_id`     |
 | `follows`  | público (`true`)  | `auth.uid() = follower_id`   | — sin política               | `auth.uid() = follower_id`   |
 | `likes`    | público (`true`)  | `auth.uid() = user_id`       | — sin política               | `auth.uid() = user_id`       |
-| `entities` | público (`true`)  | solo iniciativas, propias (`011`) | sus administradoras, solo de la comunidad (`011`) | — **ninguna**                |
+| `entities` | público (`true`)  | solo iniciativas, propias (`011`) | sus administradoras, solo de la comunidad (`011`); cancelar (`018`) | — **ninguna**                |
 | `entity_metrics` | público (`true`) | — **ninguna**          | — **ninguna**                | — **ninguna**                |
 | `entity_ratings` | público (`true`) | `auth.uid() = user_id` | `auth.uid() = user_id`       | `auth.uid() = user_id`       |
 | `entity_follows` | público (`true`) | `auth.uid() = user_id` | — sin política               | `auth.uid() = user_id`       |
@@ -581,6 +602,7 @@ Viven en `supabase/migrations/`:
 | `015_profile_zones.sql` | La zona de cada persona: `profile_zones` (privada) y la vista `public_profile_zones` (F5.2). **Aplicada el 2026-11-15.** |
 | `016_initiative_lifecycle.sql` | La iniciativa cae con su organizadora, su anuncio se retira con ella y las de la comunidad necesitan lugar (F5.4). **Aplicada el 2026-11-15.** |
 | `017_keepalive.sql` | Latido con escritura real: `keepalive_beats` (una fila, RLS sin políticas) y `keepalive()` para `anon` (F6.1). Se aplica sola, fuera del día de migraciones. |
+| `018_edit_cancel_own.sql` | Editar solo el texto de una publicación (`grant update (content, hashtags)`), cancelar iniciativas (`cancelled_at`) y los avisos `initiative_updated` / `initiative_cancelled` (F6.3). Se aplica sola. |
 
 Cada una va envuelta en `begin; … commit;`: si algo falla a mitad, no queda nada
 aplicado a medias.

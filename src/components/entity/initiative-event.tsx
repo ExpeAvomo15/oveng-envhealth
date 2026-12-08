@@ -27,6 +27,8 @@ export type InitiativeEventProps = {
   canTalk: boolean;
   talking: boolean;
   onTalk: () => void;
+  /** Cancelada por quien la organiza (F6.3): ni Unirme ni cuenta atrás. */
+  cancelled?: boolean;
 };
 
 /**
@@ -40,7 +42,7 @@ export type InitiativeEventProps = {
  * - Quiénes: cuántas personas se han unido, sus caras, y quien la organiza.
  * - Unirme es la acción estrella; hablar con quien organiza queda debajo.
  */
-export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk }: InitiativeEventProps) {
+export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk, cancelled = false }: InitiativeEventProps) {
   const router = useRouter();
   const startsAt = new Date(entity.starts_at);
   // La hora de "ahora" se fija al abrir la ficha: un render no puede leer el
@@ -123,7 +125,11 @@ export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk }: 
           <Text variant="bodyStrong">
             {formatEventDate(startsAt)}
           </Text>
-          {past ? (
+          {cancelled ? (
+            <View style={styles.badgeRow}>
+              <Badge label="Cancelada" tone="neutral" icon="close-circle-outline" />
+            </View>
+          ) : past ? (
             <View style={styles.badgeRow}>
               <Badge label="Ya celebrada" tone="neutral" icon="checkmark-done-outline" />
             </View>
@@ -204,7 +210,7 @@ export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk }: 
         Quien la organiza no se une a la suya (F5.4): ya está, y su perfil la
         enseña bajo «Organiza».
       */}
-      {past ? null : viewerId !== null && viewerId === entity.created_by ? (
+      {past || cancelled ? null : viewerId !== null && viewerId === entity.created_by ? (
         <Text variant="caption" color="textSecondary" style={styles.centered}>
           La organizas tú. Quien se una aparecerá aquí, y te escribirá por el chat.
         </Text>
@@ -227,7 +233,7 @@ export function InitiativeEvent({ entity, viewerId, canTalk, talking, onTalk }: 
         </View>
       ) : null}
 
-      {canTalk ? (
+      {canTalk && !cancelled ? (
         <Button
           label={viewerId === null ? 'Inicia sesión para hablar con quien lo organiza' : 'Hablar con quien lo organiza'}
           icon="chatbubble-ellipses-outline"

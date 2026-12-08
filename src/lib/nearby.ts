@@ -76,7 +76,8 @@ export async function fetchUpcomingInitiatives(limit = 60): Promise<(EntityResul
     .order('starts_at', { ascending: true })
     .limit(limit);
   if (error || !data) return [];
-  const entities = await withRatingsOf(data as Entity[]);
+  // Las canceladas (F6.3), fuera de «cerca de ti».
+  const entities = await withRatingsOf((data as Entity[]).filter((entity) => !entity.cancelled_at));
   const counts = await countParticipants(entities.map((entity) => entity.id));
   return entities.map((entity) => ({ ...entity, participants: counts.get(entity.id) ?? 0 }));
 }

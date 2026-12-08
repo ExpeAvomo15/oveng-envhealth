@@ -157,6 +157,8 @@ export type Database = {
           created_by?: string | null;
           /** F5.2, migración 012: cuándo es la iniciativa. */
           starts_at?: string | null;
+          /** F6.3, migración 018: cuándo se canceló. Sin la 018 no llega. */
+          cancelled_at?: string | null;
         };
         Insert: {
           id?: string;
@@ -176,6 +178,8 @@ export type Database = {
           created_by?: string | null;
           /** F5.2, migración 012: cuándo es la iniciativa. */
           starts_at?: string | null;
+          /** F6.3, migración 018: cuándo se canceló. Sin la 018 no llega. */
+          cancelled_at?: string | null;
         };
         Update: {
           id?: string;
@@ -195,6 +199,8 @@ export type Database = {
           created_by?: string | null;
           /** F5.2, migración 012: cuándo es la iniciativa. */
           starts_at?: string | null;
+          /** F6.3, migración 018: cuándo se canceló. Sin la 018 no llega. */
+          cancelled_at?: string | null;
         };
         Relationships: [];
       };

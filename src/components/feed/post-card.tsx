@@ -5,15 +5,18 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChatButton } from '@/components/chat/chat-button';
+import { InitiativeOptions } from '@/components/entity/initiative-options';
 import { Avatar, Text } from '@/components/ui';
 import { showToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
 import { likePost, unlikePost, type FeedPost } from '@/lib/feed';
+import { applyOverrides, forgetPost, usePostOverrides } from '@/lib/post-edits';
 import { postShareTarget } from '@/lib/share-targets';
 import { relativeTime } from '@/lib/time';
 import { colors, radius, spacing } from '@/theme';
 
 import { InitiativeBar, InitiativeCover } from './initiative-attachment';
+import { PostOptions } from './post-options';
 import { PostText } from './post-text';
 import { ShareSheet } from './share-sheet';
 
@@ -34,13 +37,29 @@ export type PostCardProps = {
    * propio detalle lo usa para llevar al campo de escribir.
    */
   onPressComments?: () => void;
+  /** Tras eliminarla desde su «···» (F6.3): el detalle vuelve atrás. */
+  onDeleted?: () => void;
 };
 
-export function PostCard({ post, onPressBody, variant = 'card', onPressComments }: PostCardProps) {
+/**
+ * La publicación tal como está **ahora** (F6.3): si su autor la editó, con el
+ * texto nuevo; si la borró, nada. Lo lee de `lib/post-edits`, así que el
+ * feed, el detalle y el perfil cambian a la vez sin recargar.
+ */
+export function PostCard(props: PostCardProps) {
+  const shown = applyOverrides(props.post, usePostOverrides());
+  if (!shown) return null;
+  return <PostCardBody {...props} post={shown} />;
+}
+
+function PostCardBody({ post, onPressBody, variant = 'card', onPressComments, onDeleted }: PostCardProps) {
   const flush = variant === 'feed';
   const router = useRouter();
   const pathname = usePathname();
-  const { profile } = useAuth();
+  const { session, profile } = useAuth();
+  // De la sesión, que llega antes que el perfil (F5.0).
+  const viewerId = session?.user.id ?? profile?.id ?? null;
+  const own = viewerId !== null && viewerId === post.author.id;
   const [sharing, setSharing] = useState(false);
 
   const openComments =
@@ -180,8 +199,23 @@ export function PostCard({ post, onPressBody, variant = 'card', onPressComments 
             </Pressable>
           ) : null}
         </View>
-        {/* Hablar con quien publica, sin pasar por su perfil (F4.6). */}
-        <ChatButton personId={post.author.id} personName={authorName} size={32} />
+        {/*
+          Lo propio lleva el «···» de Instagram (F6.3): editar y eliminar, o
+          editar y cancelar si anuncia tu iniciativa. Lo ajeno, hablar con
+          quien publica, sin pasar por su perfil (F4.6).
+        */}
+        {own && initiative ? (
+          <InitiativeOptions
+            initiative={{ ...initiative, createdBy: initiative.createdBy }}
+            viewerId={viewerId}
+            onCancelled={() => forgetPost(post.id)}
+            size={22}
+          />
+        ) : own ? (
+          <PostOptions post={post} onDeleted={onDeleted} />
+        ) : (
+          <ChatButton personId={post.author.id} personName={authorName} size={32} />
+        )}
       </View>
 
       {/*

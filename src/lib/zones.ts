@@ -172,7 +172,7 @@ export async function loadZoneData(zoneId: ZoneId, here?: { lat: number; lng: nu
 
   if (error) throw error;
 
-  const inZone = entities ?? [];
+  const inZone = (entities ?? []).filter((entity) => !entity.cancelled_at);
   if (inZone.length === 0) {
     return {
       zone,

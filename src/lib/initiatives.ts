@@ -135,7 +135,10 @@ export function initiativeErrorMessage(error: unknown): string {
   if (/sin lugar|entities_community_place/i.test(message)) return VAGUE_MESSAGE;
   if (/fecha tiene que ser futura/i.test(message)) return 'Esa fecha ya ha pasado. Elige un día y una hora que estén por llegar.';
   if (/entities_name_length/.test(message)) return 'El nombre tiene que tener entre 3 y 80 caracteres.';
-  if (/row-level security/i.test(message)) return 'No tienes permiso para hacer esto con tu cuenta.';
+  if (/está cancelada/i.test(message)) return 'Esta iniciativa está cancelada: ya no se puede cambiar.';
+  if (/ya se celebró/i.test(message)) return 'Esta iniciativa ya se celebró: no se puede cancelar.';
+  if (/cancelar-no-disponible/.test(message)) return 'Cancelar iniciativas llegará muy pronto. Mientras, avisa por el chat a quienes se unieron.';
+  if (/row-level security|permission denied/i.test(message)) return 'No tienes permiso para hacer esto con tu cuenta.';
   return 'No se ha podido guardar. Prueba otra vez.';
 }
 
@@ -224,5 +227,57 @@ export async function updateInitiative(
     .select('id');
   if (error) throw error;
   // RLS no da error al filtrar: si no ha cambiado ninguna fila, no era tuya.
+  if (!data || data.length === 0) throw new Error('row-level security');
+
+  // El anuncio del feed dice qué, cuándo y dónde (F5.4): con la fecha o el
+  // lugar nuevos, se reescribe para que no diga lo viejo (F6.3). Si falla, la
+  // iniciativa ya está guardada y el anuncio sigue enlazando a ella.
+  if (changes.startsAt) {
+    const placeName = changes.place?.name ?? null;
+    const { data: current } = await supabase.from('entities').select('location_name').eq('id', entity.id).maybeSingle();
+    const where = placeName ?? current?.location_name ?? '';
+    await supabase
+      .from('posts')
+      .update({ content: initiativePostText(changes.name, changes.startsAt, where) })
+      .eq('entity_id', entity.id)
+      .eq('author_id', userId)
+      .then(
+        () => undefined,
+        () => undefined,
+      );
+  }
+}
+
+// --- Cancelar (F6.3, migración `018`) -----------------------------------------------
+
+/** ¿Está la `018` (`entities.cancelled_at`)? Se pregunta una vez por sesión. */
+let cancellable: Promise<boolean> | null = null;
+
+export function initiativeCancellationAvailable(): Promise<boolean> {
+  cancellable ??= (async () => {
+    const { error } = await supabase.from('entities').select('cancelled_at').limit(1);
+    return error === null;
+  })();
+  return cancellable;
+}
+
+/** Cancelada: tiene hora de cancelación. Sin la `018` no llega el campo y nada lo está. */
+export function isCancelled(entity: { cancelled_at?: string | null }): boolean {
+  return Boolean(entity.cancelled_at);
+}
+
+/**
+ * Cancela la iniciativa. La base pone la hora, avisa en la campana a cada
+ * persona que se unió, borra sus recordatorios y retira el anuncio del feed
+ * (`018`). No se deshace.
+ */
+export async function cancelInitiative(entityId: string): Promise<void> {
+  if (!(await initiativeCancellationAvailable())) throw new Error('cancelar-no-disponible');
+  const { data, error } = await supabase
+    .from('entities')
+    .update({ cancelled_at: new Date().toISOString() })
+    .eq('id', entityId)
+    .select('id');
+  if (error) throw error;
   if (!data || data.length === 0) throw new Error('row-level security');
 }

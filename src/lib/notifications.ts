@@ -13,7 +13,17 @@ import { supabase } from './supabase';
  * propio bocadillo, como en Instagram.
  */
 
-export type NotificationType = 'follow' | 'like' | 'comment' | 'share_to_chat' | 'reminder_day' | 'reminder_soon';
+export type NotificationType =
+  | 'follow'
+  | 'like'
+  | 'comment'
+  | 'share_to_chat'
+  | 'reminder_day'
+  | 'reminder_soon'
+  /** F6.3, `018`: quien organiza cambió la fecha, la hora o el lugar. */
+  | 'initiative_updated'
+  /** F6.3, `018`: quien organiza la canceló. */
+  | 'initiative_cancelled';
 
 /** Una iniciativa a la que te uniste, en un recordatorio (F5.2, migración `014`). */
 export type ReminderEntity = { id: string; slug: string; name: string; starts_at: string | null };
@@ -134,6 +144,10 @@ export function notificationText(notification: AppNotification): string {
       return `Mañana: ${notification.entity?.name ?? 'tu iniciativa'}. ¡Te esperan!`;
     case 'reminder_soon':
       return `Dentro de un rato: ${notification.entity?.name ?? 'tu iniciativa'}.`;
+    case 'initiative_updated':
+      return `cambió la fecha, la hora o el lugar de «${notification.entity?.name ?? 'una iniciativa'}». Míralo antes de ir.`;
+    case 'initiative_cancelled':
+      return `canceló «${notification.entity?.name ?? 'una iniciativa'}». Ya no se celebrará.`;
   }
 }
 

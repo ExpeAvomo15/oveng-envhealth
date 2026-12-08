@@ -13,3 +13,4 @@ export { Screen, type ScreenProps } from './screen';
 export { Text, type TextProps } from './text';
 export { TextField, type TextFieldProps } from './text-field';
 export { Sheet, SheetAction, SheetStep } from './sheet';
+export { ConfirmDialog } from './confirm-dialog';

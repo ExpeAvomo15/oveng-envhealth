@@ -153,6 +153,29 @@ necesita (ver 01_ARQUITECTURA.md). Probada encadenada (001 → 017) en PGlite:
 tabla directamente. Tras aplicarla, lanzar a mano el workflow
 (`gh workflow run keepalive.yml`) y ver «✓ escritura: latido guardado».
 
+## La `018` (F6.3): fuera del día de migraciones, a petición del autor
+
+`018_edit_cancel_own.sql` también se aplica **sola**, porque F6.3 se verifica
+contra la demo real (`verify:f63`). Hace tres cosas:
+
+- **Publicaciones: solo el texto.** `revoke update` y `grant update (content,
+  hashtags)`: el autor edita el texto, no la foto, la fecha ni la entidad.
+- **Cancelar una iniciativa**: `entities.cancelled_at` (la pone la base, no se
+  deshace, no en una ya celebrada, una cancelada no se edita), nadie se une a
+  una cancelada, sus recordatorios no se crean.
+- **Avisos** `initiative_updated` (cambian fecha, hora o lugar; uno sin leer por
+  persona, el último) e `initiative_cancelled` (y el anuncio sale del feed).
+  El índice único de la 014 pasa a ser solo de recordatorios.
+
+Probada encadenada (001 → 018) en PGlite con 30 casos (editar y borrar en
+negativo, cascadas, el mensaje que queda sin publicación, avisos, cancelar en
+negativo, no deshacer, no unirse, sin recordatorios).
+
+**Cómo aplicarla (con la 017, que tampoco está):** Supabase → SQL Editor → New
+query → pegar `017_keepalive.sql` entero → Run → otra query → pegar
+`018_edit_cancel_own.sql` entero → Run. Las dos van en `begin…commit`: si algo
+falla, no queda nada a medias. Después, `npm run verify:f63` en verde.
+
 ## Pendiente de verificar contra la base real
 
 Lo que hoy solo está comprobado en PGlite o simulado en el navegador. Cada línea
@@ -197,3 +220,11 @@ real el 2026-11-15.**
 - [x] La hoja del «+» aparece (y el compositor se sigue abriendo desde ella:
       las verificaciones usan `scripts/lib/compose.mjs`).
 - [ ] «Iniciativas cerca de ti» con datos reales, en Inicio y en Buscar.
+
+**018 (F6.3)** — `verify:f63`. El 2026-12-08, sin la 018 aplicada: en verde
+todo lo que no depende de ella (editar, eliminar, cascadas, Storage, chat, RLS
+en negativo de publicaciones, editar la iniciativa).
+- [ ] A no cambia la foto de su publicación (42501).
+- [ ] Cambiar la hora de una iniciativa → aviso en la campana de quien se unió.
+- [ ] Cancelar desde el anuncio del feed → aviso, anuncio fuera, ficha
+      «Cancelada» sin Unirme, fuera de Buscar; nadie se une ni la edita.

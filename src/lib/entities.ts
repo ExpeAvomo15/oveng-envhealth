@@ -128,7 +128,9 @@ export async function searchEntities(
     .limit(limit);
 
   if (error) throw error;
-  return withRatingsOf(data ?? []);
+  // Una iniciativa cancelada (F6.3, `018`) sale del mapa, de Buscar y de
+  // Turismo Verde; su ficha y el perfil de quien la organiza la siguen diciendo.
+  return withRatingsOf((data ?? []).filter((entity) => !entity.cancelled_at));
 }
 
 /** Entidad por slug, la que va en la URL. `null` si no existe. */

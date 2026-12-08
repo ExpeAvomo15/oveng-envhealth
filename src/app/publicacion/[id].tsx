@@ -226,7 +226,13 @@ export default function PublicationScreen() {
       </View>
 
       <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.content}>
-        <PostCard post={shownPost} variant="feed" onPressComments={() => input.current?.focus()} />
+        <PostCard
+          post={shownPost}
+          variant="feed"
+          onPressComments={() => input.current?.focus()}
+          // Eliminada desde su «···» (F6.3): no queda nada que ver aquí.
+          onDeleted={back}
+        />
 
         <View style={styles.comments}>
           <Text variant="bodyStrong" accessibilityRole="header" style={styles.commentsTitle}>

@@ -125,7 +125,7 @@ function InitiativeRow({ item, now, onPress }: { item: ProfileInitiative; now: n
     <Pressable
       onPress={onPress}
       accessibilityRole="link"
-      accessibilityLabel={`${item.name}. ${formatEventDate(startsAt)}, ${when ?? 'ya celebrada'}. ${where}`}
+      accessibilityLabel={`${item.name}. ${formatEventDate(startsAt)}, ${item.cancelled ? 'cancelada' : (when ?? 'ya celebrada')}. ${where}`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.rowIcon}>
         <Ionicons name={category.icon} size={20} color={colors.iconPrimary} />
@@ -134,8 +134,12 @@ function InitiativeRow({ item, now, onPress }: { item: ProfileInitiative; now: n
         <Text variant="subtitle" numberOfLines={2}>
           {item.name}
         </Text>
-        <Text variant="caption" color={when ? 'accent' : 'textSecondary'} numberOfLines={1}>
-          {when ? `${formatEventDate(startsAt)} · ${when}` : `Ya celebrada · ${formatEventDate(startsAt)}`}
+        <Text variant="caption" color={item.cancelled ? 'danger' : when ? 'accent' : 'textSecondary'} numberOfLines={1}>
+          {item.cancelled
+            ? `Cancelada · ${formatEventDate(startsAt)}`
+            : when
+              ? `${formatEventDate(startsAt)} · ${when}`
+              : `Ya celebrada · ${formatEventDate(startsAt)}`}
         </Text>
         <Text variant="caption" color="textSecondary" numberOfLines={1}>
           {where}

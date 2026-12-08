@@ -22,6 +22,7 @@ import {
   markRead,
   MESSAGE_MAX,
   respondToRequest,
+  SHARED_POST_BODY,
   sendMessage,
   unblock,
   type Message,
@@ -423,6 +424,18 @@ function Bubble({
       {mine ? null : <View style={styles.avatarSlot}>{avatar}</View>}
       {message.shared_post ? (
         <SharedPostBubble post={message.shared_post} author={author} time={time} corners={corners} />
+      ) : message.body === SHARED_POST_BODY && !message.shared_post_id ? (
+        // La publicación se borró (F6.3): la base deja el mensaje sin ella.
+        <View
+          accessibilityLabel={`${author}, ${time}: esta publicación ya no está disponible`}
+          style={[styles.bubble, styles.sharedPost, corners]}>
+          <View style={styles.sharedAuthor}>
+            <Ionicons name="eye-off-outline" size={16} color={colors.textSecondary} />
+            <Text variant="caption" color="textSecondary" style={styles.flex}>
+              Esta publicación ya no está disponible
+            </Text>
+          </View>
+        </View>
       ) : (
         <View
           accessibilityLabel={`${author}, ${time}: ${message.body}`}

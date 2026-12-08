@@ -24,6 +24,7 @@ import { showToast } from '@/components/ui/toast';
 import { NotFoundState } from '@/components/ui/not-found-state';
 import { useAuth } from '@/hooks/use-auth';
 import { InitiativeEvent } from '@/components/entity/initiative-event';
+import { InitiativeOptions } from '@/components/entity/initiative-options';
 import { useEntityAdmin } from '@/hooks/use-entity-admin';
 import { getEntityAdminIds } from '@/lib/entity-admins';
 import { openConversationWith } from '@/lib/messages';
@@ -49,7 +50,7 @@ import { groupMetrics } from '@/lib/metrics';
 import { initiativeShareTarget } from '@/lib/share-targets';
 import { entityUrl } from '@/lib/site';
 import { ShareSheet } from '@/components/feed/share-sheet';
-import { colors, environmentalCategories, screenPadding, spacing } from '@/theme';
+import { colors, environmentalCategories, radius, screenPadding, spacing } from '@/theme';
 
 type Loaded = {
   slug: string;
@@ -125,6 +126,8 @@ export default function EntityScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Sube al cancelarla desde su «···» (F6.3): la ficha se vuelve a leer. */
+  const [version, setVersion] = useState(0);
 
   // De la sesión, no del perfil, que llega después: con `viewer.id` la pantalla
   // se cargaba dos veces, como anónima y con cuenta (F5.0, T-1).
@@ -159,7 +162,7 @@ export default function EntityScreen() {
     return () => {
       live = false;
     };
-  }, [slug, viewerId]);
+  }, [slug, viewerId, version]);
 
   const grouped = useMemo(() => groupMetrics(current?.metrics ?? []), [current?.metrics]);
   // ¿Administra quien mira esta página? (F4.4)
@@ -341,6 +344,8 @@ export default function EntityScreen() {
   const place = [entity.location_name, entity.country].filter(Boolean).join(' · ');
   // F5.4: una iniciativa no se sigue; la relación es Unirme.
   const isInitiative = entity.type === 'iniciativa';
+  // F6.3: cancelada por quien la organiza (migración 018).
+  const cancelled = Boolean(entity.cancelled_at);
 
   return (
     <Screen padded={false}>
@@ -360,9 +365,38 @@ export default function EntityScreen() {
 
       <View style={styles.body}>
         <View style={styles.identity}>
-          <Text variant="title" accessibilityRole="header">
-            {entity.name}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text variant="title" accessibilityRole="header" style={styles.titleText}>
+              {entity.name}
+            </Text>
+            {/* El «···» de lo propio (F6.3): editar y cancelar, solo quien la organiza. */}
+            {isInitiative && entity.starts_at ? (
+              <InitiativeOptions
+                initiative={{
+                  id: entity.id,
+                  slug: entity.slug,
+                  name: entity.name,
+                  startsAt: entity.starts_at,
+                  createdBy: entity.created_by ?? null,
+                  cancelledAt: entity.cancelled_at ?? null,
+                }}
+                viewerId={viewerId}
+                onCancelled={() => setVersion((n) => n + 1)}
+              />
+            ) : null}
+          </View>
+
+          {cancelled ? (
+            <View style={styles.cancelled} accessibilityRole="alert">
+              <Ionicons name="close-circle-outline" size={18} color={colors.danger} />
+              <Text variant="bodyStrong" style={styles.cancelledText}>
+                Cancelada
+              </Text>
+              <Text variant="caption" color="textSecondary" style={styles.titleText}>
+                Quien la organiza la ha cancelado. Ya no se celebrará.
+              </Text>
+            </View>
+          ) : null}
 
           <View style={styles.badges}>
             <Badge label={entityTypeLabels[entity.type]} tone="accent" icon={entityTypeIcons[entity.type]} />
@@ -443,6 +477,7 @@ export default function EntityScreen() {
         */}
         {entity.type === 'iniciativa' && entity.starts_at ? (
           <InitiativeEvent
+            cancelled={cancelled}
             entity={{ ...entity, starts_at: entity.starts_at }}
             viewerId={viewerId}
             canTalk={canJoin}
@@ -604,6 +639,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     paddingTop: spacing.lg,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  titleText: { flex: 1 },
+  cancelled: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.xs,
+    rowGap: 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.danger,
+  },
+  cancelledText: { color: colors.danger },
   identity: {
     gap: spacing.sm,
   },

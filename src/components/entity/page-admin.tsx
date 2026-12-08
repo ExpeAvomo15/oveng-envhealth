@@ -68,7 +68,7 @@ export function PageAdmin({ entity, admin, hasSession }: PageAdminProps) {
         </Text>
         <View style={styles.actions}>
           {/* Una iniciativa de la comunidad la edita quien la administra (F5.1). */}
-          {entity.created_by ? (
+          {entity.created_by && !entity.cancelled_at ? (
             <Button
               label="Editar página"
               size="sm"

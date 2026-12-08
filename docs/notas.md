@@ -41,6 +41,7 @@ El porqué de cada una, enlazado.
 - Iniciativas **autocontenidas**: sin enlaces externos (aviso al pegar, `012` en la base); el único enlace externo es la web de una entidad. [F5.4]
 - La iniciativa **cae con su organizadora** y su anuncio con ella; las de la comunidad, con lugar: `016`. [F5.4]
 - 010–016 **aplicadas el 2026-11-15**. [F5.4] [F5.5]
+- **Lo propio se edita y se borra como en Instagram**: de una publicación, solo el texto (`018`); borrarla se lleva comentarios, «me gusta», avisos y su foto. Una iniciativa **se cancela**, no se borra: `cancelled_at` lo pone la base, no se deshace, avisa a quien se unió y retira su anuncio; cambiar fecha, hora o lugar también avisa. [F6.3]
 
 ### Interfaz
 
@@ -57,6 +58,7 @@ El porqué de cada una, enlazado.
 - **Norte: "el Instagram de las causas y amantes del medioambiente"** (AGENTS.md); última auditoría en `docs/auditoria-v1.md`. [F5.0]
 - Mapa: chips bajo el buscador, pines que se tapan **se separan**, encuadre por límites del país, tarjeta plegable y atribución propia. [F5.0]
 - Ningún botón repite el nombre del central de la barra ("Crear publicación"). [F5.0]
+- **«···» solo en lo propio** (Editar/Eliminar; en una iniciativa, Editar/Cancelar); lo ajeno lleva el chat. Hoja inferior `Sheet` y aviso centrado `ConfirmDialog` para lo que no se deshace; doble toque = una operación. [F6.2b] [F6.3]
 - Lo secundario es el botón gris (`secondary` = `tonal`); el verde, la acción principal; el chip activo, negro. [F4.6b] [F5.3]
 
 ### Rutas y despliegue
@@ -122,6 +124,31 @@ La lista mantenida es el **backlog de @docs/plan.md**. Fuera de ella, sueltos:
   el icono y el splash nativos siguen siendo los de Expo.
 
 ---
+
+## 2026-12-08 — F6.3: editar y eliminar lo propio, cancelar iniciativas
+
+- **No existía**: ni F6.3 en el historial ni «···» en ninguna publicación.
+  Editar una iniciativa sí (F5.1, «Editar página»), sin avisar a nadie.
+- **Publicaciones:** «···» solo en las propias (feed y detalle; el perfil es la
+  rejilla que abre el detalle) con Editar y Eliminar. Editar, en una hoja: solo
+  el texto, límite y contador de siempre, etiquetas recalculadas. Eliminar con
+  «¿Eliminar publicación? No se puede deshacer», una sola operación aunque se
+  toque dos veces, y la foto fuera de Storage. Un almacén (`lib/post-edits.ts`)
+  hace que feed, detalle y rejilla cambien a la vez, sin recargar ni pasar
+  callbacks por cada lista.
+- **Iniciativas:** «···» en la ficha y en su anuncio, solo para quien la
+  organiza y mientras esté por llegar. Editar reescribe también el anuncio
+  (decía la fecha vieja). Cancelar pregunta con el número de personas a las
+  que avisará. Se **cancela, no se borra**: la ficha queda («Cancelada»), los
+  avisos siguen enlazando a ella y el perfil la enseña tachada en rojo.
+- **Migración `018`**, probada 001→018 en PGlite (30 casos). Aplicarla sola,
+  con la 017: ver DIA_DE_MIGRACIONES.md. Sin ella la app degrada: editar y
+  borrar publicaciones funcionan (RLS de la 001), y «Cancelar iniciativa» dice
+  que llegará pronto.
+- Aviso de cambio y de cancelación **aunque haya un bloqueo** de por medio: es
+  logística del evento al que te uniste, no contacto.
+- `verify:f63` contra la base real, a 390 px; sin la 018, en verde todo lo que
+  no depende de ella.
 
 ## 2026-12-08 — F6.2b: la invitación a instalar siempre hace algo
 

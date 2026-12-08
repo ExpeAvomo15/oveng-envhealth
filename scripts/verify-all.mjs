@@ -39,7 +39,7 @@ if (!process.env.SUPABASE_SERVICE_ROLE_KEY && !process.argv.includes('--sin-clav
 
 const SUITE = [
   'auth', 'ui', 'f13', 'f14', 'f15', 'mvp', 'f21', 'f22', 'f23', 'f24',
-  'f25', 'f41', 'f42', 'f43', 'f44', 'f45', 'f46', 'f47', 'f51', 'f52', 'f54', 'f55', 'f62', 'demo', 'f64',
+  'f25', 'f41', 'f42', 'f43', 'f44', 'f45', 'f46', 'f47', 'f51', 'f52', 'f54', 'f55', 'f62', 'f63', 'demo', 'f64',
 ];
 const NO_BUILD = new Set(['auth', 'f21']);
 

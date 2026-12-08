@@ -7,6 +7,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { usePulse } from '@/components/feed/post-skeleton';
 import { Button, Text } from '@/components/ui';
 import { fetchAuthorPosts, type FeedPost } from '@/lib/feed';
+import { applyOverrides, usePostOverrides } from '@/lib/post-edits';
 import { colors, radius, spacing } from '@/theme';
 
 export type ProfilePostsProps = {
@@ -49,7 +50,12 @@ export function ProfilePosts({ authorId, viewerId, own, onCreate, version = 0 }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const current = loaded?.key === key ? loaded : null;
+  // Lo borrado desde su «···» sale de la rejilla al instante (F6.3).
+  const overrides = usePostOverrides();
+  const raw = loaded?.key === key ? loaded : null;
+  const current = raw
+    ? { ...raw, posts: raw.posts?.map((post) => applyOverrides(post, overrides)).filter((post): post is FeedPost => post !== null) ?? null }
+    : null;
 
   if (current === null) {
     return <GridSkeleton />;
